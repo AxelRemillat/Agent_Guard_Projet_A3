@@ -62,13 +62,7 @@ def afficher():
         "Journal et interface en temps réel",
     ]), unsafe_allow_html=True)
 
-    g, d2 = st.columns(2, gap="medium")
-    g.markdown('<div class="ag-carte"><div style="font-weight:600;margin-bottom:.4rem">Démo en direct</div>'
-               '<ol style="margin:0 0 0 1rem;font-size:.9rem"><li>Ouvrir ce dossier dans VS Code</li>'
-               '<li>Terminal : <span class="ag-mono">claude</span></li><li>Coller le prompt de '
-               '<span class="ag-mono">PROMPT_DEMO.md</span></li><li>Suivre l\'onglet <b>Activité en direct</b></li>'
-               '</ol></div>', unsafe_allow_html=True)
-    d2.markdown('<div class="ag-carte"><div style="font-weight:600;margin-bottom:.4rem">Prochaine étape (V2, mai)</div>'
+    st.markdown('<div class="ag-carte"><div style="font-weight:600;margin-bottom:.4rem">Prochaine étape (V2, mai)</div>'
                 '<ul style="margin:0 0 0 1rem;font-size:.9rem"><li>Vérification du hash et de la provenance</li>'
                 '<li>Analyse du code des paquets (scripts postinstall)</li><li>Validation par rôle via l\'API de '
                 'gouvernance (développeur, lead, RSSI)</li><li>Autres agents (Copilot, Cursor) et CI GitHub</li>'
