@@ -46,17 +46,19 @@ Le chemin de Python est écrit dans `.claude/settings.json` et les `.bat` : à a
 
 ## Agent Claude depuis le site (démo web)
 
-Dans l'onglet « Activité en direct », le bouton **Lancer l'agent** démarre un agent Claude (Agent SDK, modèle Haiku)
-sur le serveur. On voit en direct ce qu'il fait, les fichiers qu'il écrit et les décisions d'AgentGuard.
-Le hook est le même code (scanner → scoring → décision), branché en Python (`interface/agent_cloud.py`).
+Dans l'onglet « Activité en direct », le bouton **Lancer l'agent** démarre un agent IA (OpenAI, gpt-4o-mini) sur le
+serveur. On voit en direct ce qu'il fait, les fichiers qu'il écrit et les décisions d'AgentGuard. Avant chaque action
+de l'agent, `garder()` joue le rôle du hook PreToolUse de Claude Code (même chaîne scanner → scoring → décision) :
+`interface/agent_cloud.py` (garde-fous) et `interface/agent_openai.py` (boucle de l'agent).
 
-Sécurités : clé API à part (pas d'abonnement), mot de passe, 3 scénarios fixes, 18 étapes et 0,30 $ max par démo,
-20 lancements par jour, dossier temporaire isolé, commandes limitées à pip / npm / venv, scripts npm désactivés.
+Sécurités : clé API à part (pas d'abonnement), mot de passe, 3 scénarios fixes, 18 étapes et 0,10 $ max par démo,
+20 lancements par jour, dossier temporaire isolé, commandes limitées à pip / npm / venv et lancées sans aucune clé dans l'environnement, scripts npm désactivés.
 
 À mettre dans *Settings → Secrets* de l'app Streamlit (jamais sur GitHub) :
 ```
-ANTHROPIC_API_KEY = "sk-ant-..."
+OPENAI_API_KEY = "sk-..."
 MOT_DE_PASSE_DEMO = "un mot de passe"
+# OPENAI_MODEL = "gpt-4o-mini"   (optionnel)
 ```
 
 ## Tests

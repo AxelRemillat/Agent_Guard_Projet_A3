@@ -89,7 +89,7 @@ def afficher():
         ph_dec = st.empty()
         ph_dec.markdown(rendu_decisions(), unsafe_allow_html=True)
     with gauche:
-        st.markdown("#### Agent Claude")
+        st.markdown("#### Agent IA")
         choix = vue_agent.panneau_controle()
         st.markdown("##### Ce que fait l'agent")
         ph_fil = st.empty()

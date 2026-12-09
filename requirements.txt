@@ -8,5 +8,5 @@ pytest>=7.0
 # Le scanner (Magaret) n'utilise que la bibliothèque standard.
 # Son API de gouvernance (optionnelle) : pip install fastapi uvicorn python-multipart
 
-# Agent web (Claude Agent SDK, clé API dans les Secrets Streamlit)
-claude-agent-sdk>=0.2
+# Agent web (OpenAI, clé API dans les Secrets Streamlit)
+openai>=1.40

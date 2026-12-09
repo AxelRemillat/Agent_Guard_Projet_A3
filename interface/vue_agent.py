@@ -1,5 +1,4 @@
-"""Panneau « Agent Claude » : lancer un scénario et voir l'agent coder en direct."""
-import asyncio
+"""Panneau « Agent IA » : lancer un scénario et voir l'agent coder en direct."""
 import json
 import tempfile
 from datetime import date
@@ -8,7 +7,8 @@ from pathlib import Path
 
 import streamlit as st
 
-from agent_cloud import MAX_BUDGET, MAX_TOURS, MODELE, SCENARIOS, CONSIGNES, creer_hook
+from agent_cloud import MAX_BUDGET, MAX_TOURS, SCENARIOS
+from agent_openai import lancer_agent
 from style import pill
 
 QUOTA = Path(tempfile.gettempdir()) / "agentguard_quota.json"
@@ -21,6 +21,10 @@ def secret(nom: str) -> str | None:
         return st.secrets.get(nom)
     except Exception:  # pas de fichier secrets.toml en local
         return None
+
+
+def modele() -> str:
+    return secret("OPENAI_MODEL") or "gpt-4o-mini"
 
 
 def quota_du_jour(ajouter: bool = False) -> int:
@@ -36,10 +40,10 @@ def quota_du_jour(ajouter: bool = False) -> int:
 
 def panneau_controle() -> tuple[str, bool] | None:
     """Choix du scénario + sécurités. Renvoie (scénario, valider_ask) si on lance."""
-    cle, mdp = secret("ANTHROPIC_API_KEY"), secret("MOT_DE_PASSE_DEMO")
-    if not cle:
+    cle, mdp = secret("OPENAI_API_KEY"), secret("MOT_DE_PASSE_DEMO")
+    if not cle or not mdp:
         st.markdown('<div class="ag-carte ag-muted">Agent web non configuré : ajoutez <span class="ag-mono">'
-                    'ANTHROPIC_API_KEY</span> et <span class="ag-mono">MOT_DE_PASSE_DEMO</span> dans les Secrets '
+                    'OPENAI_API_KEY</span> et <span class="ag-mono">MOT_DE_PASSE_DEMO</span> dans les Secrets '
                     'de l\'application.</div>', unsafe_allow_html=True)
         return None
     scenario = st.selectbox("Scénario", list(SCENARIOS))
@@ -51,7 +55,7 @@ def panneau_controle() -> tuple[str, bool] | None:
                        help="Sans humain devant l'écran, les installations « à valider » sont refusées par défaut.")
     restant = MAX_PAR_JOUR - quota_du_jour()
     lancer = st.button("Lancer l'agent", type="primary", use_container_width=True, disabled=restant <= 0)
-    st.markdown(f'<div class="ag-muted" style="font-size:.78rem">Modèle {MODELE} · {MAX_TOURS} étapes max · '
+    st.markdown(f'<div class="ag-muted" style="font-size:.78rem">Modèle {modele()} · {MAX_TOURS} étapes max · '
                 f'{MAX_BUDGET:.2f} $ max par démo · {restant} lancement(s) restant(s) aujourd\'hui</div>',
                 unsafe_allow_html=True)
     if lancer and saisi != mdp:
@@ -98,9 +102,7 @@ def rendu_fichiers(ph, dossier: Path | None):
         st.code(dernier.read_text(encoding="utf-8", errors="replace")[:4000], language=LANGAGES[dernier.suffix])
 
 
-async def executer(scenario: str, valider_ask: bool, ph_fil, ph_fichiers, rafraichir):
-    from claude_agent_sdk import (AssistantMessage, ClaudeAgentOptions, ClaudeSDKClient, HookMatcher,
-                                  ResultMessage, TextBlock, ToolUseBlock)
+def lancer(scenario: str, valider_ask: bool, ph_fil, ph_fichiers, rafraichir):
     dossier = Path(tempfile.mkdtemp(prefix="agentguard_demo_"))
     evts: list[dict] = []
 
@@ -110,42 +112,12 @@ async def executer(scenario: str, valider_ask: bool, ph_fil, ph_fichiers, rafrai
         if type_ == "decision":
             rafraichir()
 
-    async def apres_ecriture(entree, tool_use_id, contexte):
-        rendu_fichiers(ph_fichiers, dossier)
-        return {}
-
-    outils = ["Bash", "Read", "Write", "Edit", "Glob"]
-    options = ClaudeAgentOptions(
-        model=MODELE, max_turns=MAX_TOURS, max_budget_usd=MAX_BUDGET, cwd=str(dossier),
-        tools=outils, allowed_tools=outils, permission_mode="acceptEdits", setting_sources=[],
-        system_prompt="Tu es un agent de développement. " + CONSIGNES,
-        env={"ANTHROPIC_API_KEY": secret("ANTHROPIC_API_KEY")},
-        hooks={"PreToolUse": [HookMatcher(hooks=[creer_hook(dossier, valider_ask, notifier)])],
-               "PostToolUse": [HookMatcher(matcher="Write|Edit", hooks=[apres_ecriture])]},
-    )
     quota_du_jour(ajouter=True)
-    notifier("outil", f"Dossier de démo : {dossier.name}")
-    async with ClaudeSDKClient(options=options) as client:
-        await client.query(SCENARIOS[scenario])
-        async for msg in client.receive_response():
-            if isinstance(msg, AssistantMessage):
-                for b in msg.content:
-                    if isinstance(b, TextBlock) and b.text.strip():
-                        notifier("texte", b.text.strip())
-                    elif isinstance(b, ToolUseBlock):
-                        detail = b.input.get("command") or b.input.get("file_path") or b.input.get("pattern", "")
-                        notifier("outil", f"{b.name} · {str(detail).replace(str(dossier) + '/', '')}")
-            elif isinstance(msg, ResultMessage):
-                cout = f"{msg.total_cost_usd:.3f} $" if msg.total_cost_usd is not None else "?"
-                fin = "terminé" if msg.subtype == "success" else f"arrêté ({msg.subtype})"
-                notifier("fin", f"Agent {fin} · {msg.num_turns} étapes · coût {cout}")
-    rendu_fichiers(ph_fichiers, dossier)
-    return evts, dossier
-
-
-def lancer(scenario: str, valider_ask: bool, ph_fil, ph_fichiers, rafraichir):
+    notifier("outil", f"Dossier de démo : {dossier.name} · modèle {modele()}")
     try:
-        evts, dossier = asyncio.run(executer(scenario, valider_ask, ph_fil, ph_fichiers, rafraichir))
-        st.session_state["derniere_demo"] = (evts, str(dossier))
+        lancer_agent(secret("OPENAI_API_KEY"), modele(), scenario, dossier, valider_ask, notifier,
+                     lambda: rendu_fichiers(ph_fichiers, dossier))
     except Exception as err:
-        st.error(f"L'agent s'est arrêté : {err}")
+        notifier("fin", f"L'agent s'est arrêté : {err}")
+    rendu_fichiers(ph_fichiers, dossier)
+    st.session_state["derniere_demo"] = (evts, str(dossier))
