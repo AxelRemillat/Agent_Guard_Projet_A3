@@ -1,0 +1,10 @@
+{
+  "PyPI": ["requests", "numpy", "pandas", "flask", "django", "scipy", "matplotlib",
+           "pytest", "urllib3", "boto3", "setuptools", "cryptography", "pydantic",
+           "sqlalchemy", "beautifulsoup4", "pillow", "tensorflow", "torch",
+           "scikit-learn", "fastapi", "pyyaml", "jinja2", "click", "rapidfuzz",
+           "streamlit", "colorama", "certifi", "idna"],
+  "npm": ["react", "lodash", "express", "axios", "webpack", "typescript", "vue",
+          "angular", "jquery", "moment", "chalk", "commander", "next", "eslint",
+          "prettier", "dotenv", "debug", "uuid", "request", "colors"]
+}

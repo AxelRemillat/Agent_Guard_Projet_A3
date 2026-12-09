@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+*.egg-info/
+# Données locales générées par le hook
+agentguard_journal.jsonl
+agentguard_erreurs.log
+.claude/settings.local.json
+.env

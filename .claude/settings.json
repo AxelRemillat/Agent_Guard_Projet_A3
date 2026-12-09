@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Write|Edit|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "C:/Users/atlas/anaconda3/python.exe \"$CLAUDE_PROJECT_DIR/.claude/hooks/agentguard_hook.py\"",
+            "timeout": 15
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "families": {
+    "vulnerabilities": 30,
+    "integrity": 25,
+    "behavior": 20,
+    "reputation": 15,
+    "history": 10
+  },
+  "vulnerabilities": {
+    "cvss_multiplier": 3,
+    "default_cvss_if_unknown": 5.0
+  },
+  "integrity": {
+    "inconsistent_origin": 15,
+    "invalid_hash": 25
+  },
+  "behavior": {
+    "suspicious_command": 5,
+    "secret_access": 10
+  },
+  "reputation": {
+    "recent_age_days": 7,
+    "recent_age": 3,
+    "suspicious_name": 8,
+    "low_usage_downloads": 1000,
+    "low_usage": 2,
+    "name_distance_max": 1,
+    "name_distance_max_long": 2,
+    "long_name_length": 8
+  },
+  "history": {
+    "maintainer_changed": 3,
+    "version_anomaly": 5
+  },
+  "thresholds": {
+    "moderate": 25,
+    "high": 50,
+    "critical": 75
+  },
+  "essential_checks": ["vulnerabilities", "hash_status", "malicious"],
+  "block_on_kev": true
+}

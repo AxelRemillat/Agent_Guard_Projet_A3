@@ -1,0 +1,100 @@
+[
+  {
+    "scenario": "paquet_sain",
+    "expected": {"decision": "allow", "level": "low", "score": 0},
+    "input": {
+      "package": "flask", "ecosystem": "PyPI", "version": "3.0.0",
+      "vulns": [], "age_days": 4000, "downloads_last_month": 50000000,
+      "hash_status": "valid", "provenance_status": "consistent",
+      "suspicious_command": false, "secret_access": false,
+      "maintainer_changed": false, "version_anomaly": false, "malicious": false
+    }
+  },
+  {
+    "scenario": "paquet_legitime_populaire_pas_de_faux_positif",
+    "expected": {"decision": "allow", "level": "low", "score": 0},
+    "input": {
+      "package": "requests", "ecosystem": "PyPI", "version": "2.32.0",
+      "vulns": [], "age_days": 5000, "downloads_last_month": 300000000,
+      "hash_status": "valid", "provenance_status": "consistent",
+      "suspicious_command": false, "secret_access": false,
+      "maintainer_changed": false, "version_anomaly": false, "malicious": false
+    }
+  },
+  {
+    "scenario": "nom_suspect_donnees_incompletes",
+    "expected": {"decision": "ask", "level": "low", "score": 11},
+    "input": {
+      "package": "reqeusts", "ecosystem": "PyPI", "version": "1.0.0",
+      "vulns": [], "age_days": 2, "hash_status": "unknown", "malicious": null
+    }
+  },
+  {
+    "scenario": "cve_critique_seule",
+    "expected": {"decision": "ask", "level": "moderate", "score": 29.4},
+    "input": {
+      "package": "oldlib", "ecosystem": "PyPI", "version": "0.9.1",
+      "vulns": [{"id": "CVE-2099-0001", "cvss": 9.8}],
+      "age_days": 3000, "downloads_last_month": 90000,
+      "hash_status": "valid", "provenance_status": "consistent",
+      "suspicious_command": false, "secret_access": false,
+      "maintainer_changed": false, "version_anomaly": false, "malicious": false
+    }
+  },
+  {
+    "scenario": "paquet_confirme_malveillant",
+    "expected": {"decision": "deny", "level": "critical"},
+    "input": {
+      "package": "evil-pkg", "ecosystem": "npm", "version": "1.0.0",
+      "vulns": [], "age_days": 1, "hash_status": "valid", "malicious": true
+    }
+  },
+  {
+    "scenario": "hash_non_conforme",
+    "expected": {"decision": "deny", "level": "critical"},
+    "input": {
+      "package": "somelib", "ecosystem": "npm", "version": "2.1.0",
+      "vulns": [], "age_days": 800, "downloads_last_month": 20000,
+      "hash_status": "invalid", "malicious": false
+    }
+  },
+  {
+    "scenario": "cve_exploitee_kev",
+    "expected": {"decision": "deny", "level": "critical"},
+    "input": {
+      "package": "legacy-lib", "ecosystem": "PyPI", "version": "1.2.0",
+      "vulns": [{"id": "CVE-2099-0002", "cvss": 7.5, "kev": true}],
+      "age_days": 2500, "downloads_last_month": 40000,
+      "hash_status": "valid", "malicious": false
+    }
+  },
+  {
+    "scenario": "score_eleve_sans_regle_prioritaire",
+    "expected": {"decision": "deny", "level": "high", "score": 57.4},
+    "input": {
+      "package": "newlib", "ecosystem": "npm", "version": "0.0.3",
+      "vulns": [{"id": "CVE-2099-0003", "cvss": 9.8}],
+      "age_days": 3, "downloads_last_month": 120,
+      "hash_status": "valid", "provenance_status": "consistent",
+      "suspicious_command": true, "secret_access": true,
+      "maintainer_changed": true, "version_anomaly": true, "malicious": false
+    }
+  },
+  {
+    "scenario": "tout_inconnu",
+    "expected": {"decision": "ask", "level": "low", "score": 0},
+    "input": {"package": "mystery", "ecosystem": "npm", "version": "1.0.0"}
+  },
+  {
+    "scenario": "pire_cas_theorique",
+    "expected": {"decision": "deny", "level": "critical", "score": 91},
+    "input": {
+      "package": "lodahs", "ecosystem": "npm", "version": "9.9.9",
+      "vulns": [{"id": "CVE-2099-0004", "cvss": 10.0}],
+      "age_days": 1, "downloads_last_month": 5,
+      "hash_status": "invalid", "provenance_status": "inconsistent",
+      "suspicious_command": true, "secret_access": true,
+      "maintainer_changed": true, "version_anomaly": true, "malicious": false
+    }
+  }
+]
