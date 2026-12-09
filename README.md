@@ -44,6 +44,21 @@ Si l'analyse plante (réseau, module manquant), le hook revient en mode observat
 `agentguard_live.py` (affichage dans un terminal) marche toujours, en secours.
 Le chemin de Python est écrit dans `.claude/settings.json` et les `.bat` : à adapter sur un autre PC.
 
+## Agent Claude depuis le site (démo web)
+
+Dans l'onglet « Activité en direct », le bouton **Lancer l'agent** démarre un agent Claude (Agent SDK, modèle Haiku)
+sur le serveur. On voit en direct ce qu'il fait, les fichiers qu'il écrit et les décisions d'AgentGuard.
+Le hook est le même code (scanner → scoring → décision), branché en Python (`interface/agent_cloud.py`).
+
+Sécurités : clé API à part (pas d'abonnement), mot de passe, 3 scénarios fixes, 18 étapes et 0,30 $ max par démo,
+20 lancements par jour, dossier temporaire isolé, commandes limitées à pip / npm / venv, scripts npm désactivés.
+
+À mettre dans *Settings → Secrets* de l'app Streamlit (jamais sur GitHub) :
+```
+ANTHROPIC_API_KEY = "sk-ant-..."
+MOT_DE_PASSE_DEMO = "un mot de passe"
+```
+
 ## Tests
 
 ```

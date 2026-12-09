@@ -70,6 +70,8 @@ h1, h2, h3, .ag-serif {font-family: 'Source Serif 4', Georgia, serif !important;
 .stTabs [data-baseweb="tab"] {font-weight: 500; padding: .5rem 0;}
 .stButton > button {border-radius: 99px; border: 1px solid #E8E6DC; background: #fff; font-weight: 500;}
 .stButton > button:hover {border-color: #C96442; color: #C96442;}
+.stButton > button[data-testid="stBaseButton-primary"] {background: #C96442; color: #fff; border-color: #C96442; font-weight: 600;}
+.stButton > button[data-testid="stBaseButton-primary"]:hover {background: #B5583A; color: #fff;}
 div[data-testid="stTextInput"] input {border-radius: 10px; font-family: ui-monospace, Consolas, monospace;}
 </style>
 """

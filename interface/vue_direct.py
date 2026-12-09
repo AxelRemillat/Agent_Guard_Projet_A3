@@ -1,15 +1,17 @@
-"""Onglet « Activité en direct » : ce que fait l'agent Claude Code, actualisé toutes les 2 s."""
+"""Onglet « Activité en direct » : tableau de bord unique (agent, fichiers, décisions, historique)."""
 import json
 from html import escape
+from pathlib import Path
 
 import streamlit as st
 
+import vue_agent
 from composants import fiche_paquet
 from pipeline import RACINE
 from style import DECISIONS, barre, couleur_score, pill
 
 JOURNAL = RACINE / "agentguard_journal.jsonl"
-LIBELLES = {"allow": "installations autorisées", "ask": "installations à valider", "deny": "installations bloquées"}
+LIBELLES = {"allow": "autorisées", "ask": "à valider", "deny": "bloquées"}
 
 
 def lire_journal() -> list[dict]:
@@ -24,51 +26,102 @@ def lire_journal() -> list[dict]:
     return out
 
 
-def afficher():
-    g, d = st.columns([5, 1])
-    g.markdown("### Activité de l'agent en direct")
-    if d.button("Vider le journal", use_container_width=True):
-        JOURNAL.write_text("", encoding="utf-8")
-    direct()
+def installations() -> list[dict]:
+    return [e for e in lire_journal() if e.get("type") == "installation"]
 
 
 def kpi(valeur, libelle: str, couleur: str = "#1F1E1D") -> str:
-    return (f'<div class="ag-carte ag-kpi" style="margin:0"><div class="val" style="color:{couleur}">{valeur}</div>'
-            f'<div class="lib">{libelle}</div></div>')
+    return (f'<div class="ag-carte ag-kpi" style="margin:0;flex:1"><div class="val" style="color:{couleur}">'
+            f'{valeur}</div><div class="lib">{libelle}</div></div>')
 
 
-@st.fragment(run_every="2s")
-def direct():
-    evts = lire_journal()
-    installs = [e for e in evts if e.get("type") == "installation"]
-    analyses = [e["analyse"] for e in installs if e.get("analyse")]
+def rendu_kpis() -> str:
+    analyses = [e["analyse"] for e in installations() if e.get("analyse")]
     nb = {k: sum(a["decision"] == k for a in analyses) for k in DECISIONS}
-
-    cols = st.columns(5)
-    cols[0].markdown(kpi(len(evts), "actions de l'agent"), unsafe_allow_html=True)
-    cols[1].markdown(kpi(sum(len(a["paquets"]) for a in analyses), "paquets analysés"), unsafe_allow_html=True)
-    for col, k in zip(cols[2:], DECISIONS):
-        col.markdown(kpi(nb[k], LIBELLES[k], DECISIONS[k][0]), unsafe_allow_html=True)
-
     total = max(len(analyses), 1)
-    segments = "".join(f'<div style="width:{100 * nb[k] / total}%;background:{DECISIONS[k][0]}"></div>'
-                       for k in DECISIONS)
-    st.markdown(f'<div style="display:flex;height:10px;border-radius:99px;overflow:hidden;background:#F0EEE6;'
-                f'margin:1rem 0 1.4rem">{segments}</div>', unsafe_allow_html=True)
+    cartes = kpi(len(analyses), "installations analysées") + kpi(sum(len(a["paquets"]) for a in analyses),
+                                                                  "paquets contrôlés")
+    cartes += "".join(kpi(nb[k], LIBELLES[k], DECISIONS[k][0]) for k in DECISIONS)
+    seg = "".join(f'<div style="width:{100 * nb[k] / total}%;background:{DECISIONS[k][0]}"></div>' for k in DECISIONS)
+    return (f'<div style="display:flex;gap:12px">{cartes}</div><div style="display:flex;height:8px;'
+            f'border-radius:99px;overflow:hidden;background:#F0EEE6;margin:.9rem 0 1.2rem">{seg}</div>')
 
+
+def rendu_decisions() -> str:
+    cartes = []
+    for e in reversed(installations()[-8:]):
+        a = e.get("analyse")
+        if not a:
+            continue
+        c = DECISIONS[a["decision"]][0]
+        tags = "".join(f'<span class="ag-tag">{escape(p["package"])} · '
+                       f'{"—" if p["score"] is None else f"{p["score"]:g}"}</span>' for p in a["paquets"])
+        origine = "agent web" if e.get("origine") else "Claude Code (PC)"
+        cartes.append(f'<div class="ag-carte" style="border-left:4px solid {c};padding:.7rem .9rem">'
+                      f'<div style="display:flex;justify-content:space-between;align-items:center">'
+                      f'<span class="ag-muted">{e["heure"]} · {origine}</span>{pill(a["decision"])}</div>'
+                      f'<div class="ag-mono" style="margin:.35rem 0">{escape(e["commande"][:60])}</div>{tags}'
+                      f'<div class="ag-muted" style="font-size:.8rem;margin-top:.3rem">'
+                      f'{escape(a["raison"].removeprefix("AgentGuard : ")[:180])}</div></div>')
+    return "".join(cartes) or '<div class="ag-carte ag-muted">Aucune décision pour l\'instant.</div>'
+
+
+@st.fragment(run_every="3s")
+def surveiller():
+    """Hors démo web : recharge la page quand le hook du PC écrit dans le journal."""
+    taille = JOURNAL.stat().st_size if JOURNAL.exists() else 0
+    if st.session_state.setdefault("taille_journal", taille) != taille:
+        st.session_state["taille_journal"] = taille
+        st.rerun()
+
+
+def afficher():
+    g, d = st.columns([5, 1])
+    g.markdown("### Activité en direct")
+    if d.button("Vider le journal", use_container_width=True):
+        JOURNAL.write_text("", encoding="utf-8")
+    ph_kpis = st.empty()
+    ph_kpis.markdown(rendu_kpis(), unsafe_allow_html=True)
+
+    gauche, droite = st.columns([1.4, 1], gap="large")
+    with droite:
+        st.markdown("#### Décisions AgentGuard")
+        ph_dec = st.empty()
+        ph_dec.markdown(rendu_decisions(), unsafe_allow_html=True)
+    with gauche:
+        st.markdown("#### Agent Claude")
+        choix = vue_agent.panneau_controle()
+        st.markdown("##### Ce que fait l'agent")
+        ph_fil = st.empty()
+        st.markdown("##### Fichiers créés")
+        ph_fichiers = st.empty()
+        evts, dossier = st.session_state.get("derniere_demo", ([], None))
+        ph_fil.markdown(vue_agent.rendu_fil(evts), unsafe_allow_html=True)
+        vue_agent.rendu_fichiers(ph_fichiers, Path(dossier) if dossier else None)
+
+    def rafraichir():
+        ph_kpis.markdown(rendu_kpis(), unsafe_allow_html=True)
+        ph_dec.markdown(rendu_decisions(), unsafe_allow_html=True)
+
+    if choix:
+        vue_agent.lancer(*choix, ph_fil, ph_fichiers, rafraichir)
+        rafraichir()
+
+    historique()
+    surveiller()
+
+
+def historique():
+    installs = installations()
     if not installs:
-        st.markdown('<div class="ag-carte ag-muted" style="text-align:center;padding:2.4rem">En attente de l\'agent. '
-                    'Ouvrez ce dossier dans VS Code, lancez <span class="ag-mono">claude</span> et collez le prompt '
-                    'de <span class="ag-mono">PROMPT_DEMO.md</span>.</div>', unsafe_allow_html=True)
         return
-
+    st.markdown("#### Historique")
     lignes = ['<div class="ag-row tete"><span>Heure</span><span>Commande</span><span>Paquets</span>'
               '<span>Risque max</span><span>Décision</span></div>']
     for e in reversed(installs[-25:]):
         a = e.get("analyse")
         paquets = a["paquets"] if a else []
-        tags = "".join(f'<span class="ag-tag" style="border-color:{DECISIONS[p["decision"]][0]}66">'
-                       f'{escape(p["package"])}</span>' for p in paquets) or \
+        tags = "".join(f'<span class="ag-tag">{escape(p["package"])}</span>' for p in paquets) or \
             '<span class="ag-muted">analyse indisponible</span>'
         scores = [p["score"] for p in paquets if p["score"] is not None]
         smax = max(scores) if scores else None
@@ -80,14 +133,8 @@ def direct():
                       f'<span>{risque}</span><span>{statut}</span></div>')
     st.markdown(f'<div class="ag-carte" style="padding:.9rem 0 .3rem">{"".join(lignes)}</div>',
                 unsafe_allow_html=True)
-
-    # Détail d'une installation choisie (la plus récente par défaut)
     choix = {f'{e["heure"]} · {e["commande"][:60]}': e for e in reversed(installs) if e.get("analyse")}
     if choix:
-        st.markdown("#### Détail d'une installation")
-        cle = st.selectbox("Installation", list(choix), label_visibility="collapsed")
-        a = choix[cle]["analyse"]
-        st.markdown(f'<div class="ag-muted" style="margin-bottom:.6rem">Message renvoyé à Claude Code : '
-                    f'<span class="ag-mono">{escape(a["raison"])}</span></div>', unsafe_allow_html=True)
-        for p in a["paquets"]:
+        cle = st.selectbox("Détail d'une installation", list(choix))
+        for p in choix[cle]["analyse"]["paquets"]:
             fiche_paquet(p)
