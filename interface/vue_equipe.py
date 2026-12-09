@@ -20,6 +20,26 @@ def carte(ico: str, titre: str, qui: str, points: list[str]) -> str:
             f'<ul style="margin:.8rem 0 0 1rem;font-size:.9rem">{items}</ul></div>')
 
 
+V2 = [  # icône, couleur, fond, titre, explication simple
+    ("users", "#2563EB", "#EAF1FE", "Tous les agents IA", "Claude Code aujourd'hui, puis Cursor, Copilot, OpenAI… avec un petit connecteur par outil."),
+    ("code", "#7C3AED", "#F1EBFE", "Lire le code des paquets", "Repérer le code caché ou dangereux avant l'installation, pas seulement les failles connues."),
+    ("check", "#1E7F4F", "#E7F4EC", "Paquet non modifié", "Vérifier l'empreinte et la signature du paquet : personne ne l'a trafiqué en route."),
+    ("valide", "#A15C07", "#FCF1DE", "La bonne personne valide", "Les cas douteux partent au bon responsable : développeur, chef de projet ou RSSI."),
+    ("layers", "#0F766E", "#E6F4F2", "Plus de langages", "En plus de Python et JavaScript : Java, Rust, Go…"),
+    ("branch", "#BE185D", "#FCE7F3", "Contrôle sur GitHub", "Le même contrôle automatique à chaque modification du projet, pas seulement en local."),
+]
+
+
+def feuille_de_route() -> str:
+    tuiles = "".join(
+        f'<div class="ag-carte" style="margin:0;display:flex;gap:.9rem;align-items:flex-start">'
+        f'<div style="flex:none;width:44px;height:44px;border-radius:12px;background:{fond};color:{c};display:flex;'
+        f'align-items:center;justify-content:center">{icone(ico, 22)}</div><div><div style="font-weight:600;'
+        f'color:{c}">{titre}</div><div class="ag-muted" style="font-size:.86rem;margin-top:.2rem">{txt}</div></div></div>'
+        for ico, c, fond, titre, txt in V2)
+    return f'<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:1rem">{tuiles}</div>'
+
+
 def afficher():
     st.markdown("### Le problème")
     st.markdown(
@@ -62,8 +82,5 @@ def afficher():
         "Journal et interface en temps réel",
     ]), unsafe_allow_html=True)
 
-    st.markdown('<div class="ag-carte"><div style="font-weight:600;margin-bottom:.4rem">Prochaine étape (V2, mai)</div>'
-                '<ul style="margin:0 0 0 1rem;font-size:.9rem"><li>Vérification du hash et de la provenance</li>'
-                '<li>Analyse du code des paquets (scripts postinstall)</li><li>Validation par rôle via l\'API de '
-                'gouvernance (développeur, lead, RSSI)</li><li>Autres agents (Copilot, Cursor) et CI GitHub</li>'
-                '</ul></div>', unsafe_allow_html=True)
+    st.markdown("### Prochaine étape : V2 (mai)")
+    st.markdown(feuille_de_route(), unsafe_allow_html=True)
