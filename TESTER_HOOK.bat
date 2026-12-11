@@ -11,6 +11,6 @@ echo.
 echo 3) Malware : "npm install axios@1.14.1" (attendu : deny)
 echo {"tool_name":"Bash","tool_input":{"command":"npm install axios@1.14.1"}} | "C:\Users\atlas\anaconda3\python.exe" .claude\hooks\agentguard_hook.py
 echo.
-if exist agentguard_erreurs.log (echo ATTENTION, erreurs : & type agentguard_erreurs.log) else (echo OK : aucune erreur)
+if exist "%USERPROFILE%\.agentguard\erreurs.log" (echo ATTENTION, erreurs : & type "%USERPROFILE%\.agentguard\erreurs.log") else (echo OK : aucune erreur)
 echo Les 3 essais sont visibles dans l'interface, onglet "En direct". Bouton "Vider le journal" avant la demo.
 pause

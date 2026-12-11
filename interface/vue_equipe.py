@@ -48,14 +48,14 @@ def afficher():
         "**AgentGuard contrôle chaque installation avant qu'elle s'exécute**, en moins de 2 secondes.")
     st.markdown(chaine([
         ("terminal", "Agent IA", "Claude Code", "veut installer", ACCENT),
-        ("plug", "Hook PreToolUse", "Axel", "intercepte avant exécution", ACCENT),
-        ("search", "Scanner", "Magaret", "failles, malware, nom", ACCENT),
-        ("gauge", "Scoring", "Donia", "note de risque / 100", ACCENT),
-        ("scale", "Décision", "Axel", "autorise, demande, bloque", ACCENT),
+        ("plug", "Hook", "PreToolUse", "intercepte avant exécution", ACCENT),
+        ("search", "Scanner", "OSV · registres", "failles, malware, nom", ACCENT),
+        ("filter", "Filtres", "rouge · vert · gris", "tri en quelques ms", ACCENT),
+        ("gauge", "Scoring", "zone grise", "CVSS × EPSS / 100", ACCENT),
+        ("scale", "Décision", "allow · ask · deny", "renvoyée à l'agent", ACCENT),
     ]), unsafe_allow_html=True)
 
     fam = POIDS["families"]
-    t = POIDS["thresholds"]
     m, d, a = st.columns(3, gap="medium")
     m.markdown(carte("search", "Scanner de dépendances", "Magaret Ngwanya", [
         "Lit la commande : pip, npm, yarn, pnpm, uv, poetry",
@@ -65,21 +65,19 @@ def afficher():
         "Dependency confusion, imports non déclarés",
         "Trivy et Syft (SBOM) quand ils sont installés",
     ]), unsafe_allow_html=True)
-    d.markdown(carte("gauge", "Moteur de scoring", "Donia Gheyouche", [
-        f"Vulnérabilités : <b>{fam['vulnerabilities']} pts</b> (3 × CVSS max)",
-        f"Intégrité : <b>{fam['integrity']} pts</b> (hash, provenance)",
-        f"Comportement : <b>{fam['behavior']} pts</b> (scripts, secrets)",
-        f"Réputation : <b>{fam['reputation']} pts</b> · Historique : <b>{fam['history']} pts</b>",
-        f"Seuils : modéré {t['moderate']} · élevé {t['high']} · critique {t['critical']}",
-        "Malware, hash invalide, faille exploitée : bloqué d'office",
+    d.markdown(carte("filter", "Filtres et scoring", "Donia Gheyouche · V2 Axel Remillat", [
+        "<b style='color:#B42318'>Liste rouge</b> : malware, nom halluciné, faille du catalogue KEV → bloqué",
+        "<b style='color:#1E7F4F'>Liste verte</b> : paquet très utilisé, ancien, sans faille → autorisé",
+        "<b>Zone grise</b> seulement : note sur 100 en 5 familles",
+        f"Vulnérabilités ({fam['vulnerabilities']} pts) = gravité <b>CVSS</b> + probabilité <b>EPSS</b>",
+        "Jamais autorisé seul : faille connue, paquet de moins de 30 jours, analyse incomplète",
     ]), unsafe_allow_html=True)
     a.markdown(carte("scale", "Hook, décision, interface", "Axel Remillat", [
+        "<b>Une installation</b> : protège tous les agents Claude Code du PC",
         "<b>Hook PreToolUse</b> : intercepte Bash, Write, Edit",
-        "<b>Adaptateur</b> : relie le scanner au scoring",
-        f"Réponse à Claude Code : {pill('allow')} {pill('ask')} {pill('deny')}",
-        "<b>Règle A</b> : malware ou nom halluciné → bloqué",
-        "<b>Règle B</b> : risque faible, seul le hash manque → autorisé",
-        "Journal et interface en temps réel",
+        f"Réponse à l'agent : {pill('allow')} {pill('ask')} {pill('deny')}",
+        "Une <b>carte par agent</b> : projet, actions, fichiers, blocages",
+        "Ne bloque jamais l'agent par erreur en cas de panne",
     ]), unsafe_allow_html=True)
 
     st.markdown("### Prochaine étape : V2 (mai)")

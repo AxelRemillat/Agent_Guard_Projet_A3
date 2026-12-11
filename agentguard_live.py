@@ -12,7 +12,9 @@ import os
 import sys
 import time
 
-JOURNAL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "agentguard_journal.jsonl")
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "interface"))
+from journal import JOURNAL  # ~/.agentguard/journal.jsonl, commun à tous les agents du PC  # noqa: E402
+JOURNAL = str(JOURNAL)
 
 os.system("")  # active les couleurs dans le terminal Windows
 try:
@@ -56,6 +58,7 @@ def main():
     print(f"{GRAS}🛡️  AgentGuard — journal des actions de l'agent (en direct){FIN}")
     print(f"{GRIS}Fichier surveillé : {JOURNAL}{FIN}")
     print(f"{GRIS}En attente des actions de Claude Code... (Ctrl+C pour arrêter){FIN}\n")
+    os.makedirs(os.path.dirname(JOURNAL), exist_ok=True)
     open(JOURNAL, "a").close()  # crée le fichier s'il n'existe pas
     with open(JOURNAL, encoding="utf-8") as f:
         # on affiche d'abord ce qui est deja dans le journal, puis les nouvelles actions

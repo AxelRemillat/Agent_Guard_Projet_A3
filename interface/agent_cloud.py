@@ -11,15 +11,14 @@ Garde-fous de la démo web :
   - commandes limitées à pip / npm / venv / ls / mkdir / cat / cd ;
   - les commandes tournent sans aucune clé dans leurs variables d'environnement.
 """
-import json
 import re
 import shlex
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
-from pipeline import RACINE, analyser_commande, resume_journal
+from journal import ecrire
+from pipeline import analyser_commande, resume_journal
 
-JOURNAL = RACINE / "agentguard_journal.jsonl"
 MAX_TOURS, MAX_BUDGET = 18, 0.10
 COMMANDES_OK = {"pip", "pip3", "npm", "ls", "mkdir", "cat", "cd", "touch", "pwd"}
 INTERDIT = re.compile(r"[$`<>]|\.\.|~|\benv\b|printenv|/proc|/etc|curl|wget")
@@ -79,10 +78,10 @@ def controle_securite(outil: str, entree: dict, dossier: Path) -> str | None:
 
 
 def journaliser(commande: str, analyse: dict):
-    ligne = {"heure": datetime.now().strftime("%H:%M:%S"), "outil": "Bash", "origine": "agent web",
-             "type": "installation", "commande": commande, "installations": [], "analyse": analyse}
-    with open(JOURNAL, "a", encoding="utf-8") as f:
-        f.write(json.dumps(ligne, ensure_ascii=False) + "\n")
+    t = datetime.now(timezone.utc).astimezone()
+    ecrire({"ts": t.isoformat(timespec="seconds"), "heure": t.strftime("%H:%M:%S"), "outil": "Bash",
+            "origine": "agent web", "projet": "démo web", "type": "installation", "commande": commande,
+            "installations": [], "analyse": analyse})
 
 
 def garder(outil: str, params: dict, dossier: Path, valider_ask: bool, notifier) -> tuple[bool, str, dict]:

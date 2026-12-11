@@ -94,7 +94,7 @@ def fiche_paquet(p: dict):
     g, d = st.columns([1.25, 1], gap="large")
     with g:
         st.markdown(f'<div class="ag-carte"><div style="font-weight:600;margin-bottom:.5rem">{icone("search")} '
-                    f'Scanner <span class="ag-muted">· Magaret</span></div>'
+                    f'Scanner <span class="ag-muted">· OSV.dev, PyPI, npm</span></div>'
                     f'<div style="display:flex;gap:2rem;margin-bottom:.6rem">'
                     f'<div class="ag-kpi"><div class="val" style="font-size:1.3rem">{existe}</div>'
                     f'<div class="lib">sur le registre</div></div>'
@@ -103,13 +103,25 @@ def fiche_paquet(p: dict):
                     f'<div class="lib">alertes</div></div></div>{alertes(p["alertes"], p["nb_alertes"])}</div>',
                     unsafe_allow_html=True)
     with d:
-        raisons = "".join(f"<li>{escape(r)}</li>" for r in p.get("raisons") or [])
-        st.markdown(f'<div class="ag-carte"><div style="font-weight:600">{icone("gauge")} Scoring '
-                    f'<span class="ag-muted">· Donia</span></div><div style="text-align:center">'
-                    f'{jauge(p.get("score"), p.get("level"))}</div>{familles(p.get("breakdown"))}'
-                    f'<ul style="margin:.6rem 0 0 1rem;font-size:.85rem">{raisons}</ul></div>',
-                    unsafe_allow_html=True)
+        etage = p.get("etage", "gris")
+        if etage != "gris":
+            c, fond = ("#B42318", "#FDECEA") if etage == "rouge" else ("#1E7F4F", "#E7F4EC")
+            titre = "Liste rouge : bloqué sans calcul" if etage == "rouge" else "Liste verte : autorisé sans calcul"
+            items = "".join(f"<li>{escape(r)}</li>" for r in p.get("raisons_filtre") or [])
+            st.markdown(f'<div class="ag-carte"><div style="font-weight:600">{icone("filter")} Filtres</div>'
+                        f'<div style="margin:.7rem 0;padding:.7rem .9rem;border-radius:10px;background:{fond};color:{c};'
+                        f'font-weight:600">{titre}</div><ul style="margin:0 0 0 1rem;font-size:.88rem">{items}</ul>'
+                        f'<div class="ag-muted" style="font-size:.82rem;margin-top:.6rem">Le scoring détaillé ne sert '
+                        f'qu\'aux cas douteux (zone grise) : plus rapide, et aucun cas grave ne peut passer.</div></div>',
+                        unsafe_allow_html=True)
+        else:
+            raisons = "".join(f"<li>{escape(r)}</li>" for r in p.get("raisons") or [])
+            st.markdown(f'<div class="ag-carte"><div style="font-weight:600">{icone("gauge")} Scoring '
+                        f'<span class="ag-muted">· zone grise</span></div><div style="text-align:center">'
+                        f'{jauge(p.get("score"), p.get("level"))}</div>{familles(p.get("breakdown"))}'
+                        f'<ul style="margin:.6rem 0 0 1rem;font-size:.85rem">{raisons}</ul></div>',
+                        unsafe_allow_html=True)
     regle = p.get("regle") or "décision du scoring appliquée telle quelle"
     st.markdown(f'<div class="ag-muted" style="margin:-.2rem 0 1.4rem">{icone("scale", 16)} Décision '
-                f'(Axel) — origine : {p["source"]} · '
+                f'— origine : {p["source"]} · '
                 f'{escape(regle)}</div>', unsafe_allow_html=True)

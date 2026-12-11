@@ -15,10 +15,11 @@ EXEMPLES = {
     "Malware PyPI": "pip install ctx",
 }
 VIDE = [("terminal", "Agent IA", "Claude Code", "commande", None),
-        ("plug", "Hook", "Axel", "interception", None),
-        ("search", "Scanner", "Magaret", "contrôles", None),
-        ("gauge", "Scoring", "Donia", "note / 100", None),
-        ("scale", "Décision", "Axel", "verdict", None)]
+        ("plug", "Hook", "PreToolUse", "interception", None),
+        ("search", "Scanner", "OSV · registres", "contrôles", None),
+        ("filter", "Filtres", "rouge · vert · gris", "tri rapide", None),
+        ("gauge", "Scoring", "zone grise", "note / 100", None),
+        ("scale", "Décision", "allow · ask · deny", "verdict", None)]
 
 
 def afficher():
@@ -36,7 +37,7 @@ def afficher():
     with st.spinner("Analyse en cours…"):
         a = analyser_commande(cmd)
     if not a["is_install"]:
-        st.markdown(chaine(VIDE[:2] + [("search", "Scanner", "Magaret", "rien à analyser", None)] + VIDE[3:]),
+        st.markdown(chaine(VIDE[:2] + [("search", "Scanner", "OSV · registres", "rien à analyser", None)] + VIDE[3:]),
                     unsafe_allow_html=True)
         st.info("Ce n'est pas une installation de paquet : AgentGuard laisse passer sans analyse.")
         return
@@ -45,12 +46,16 @@ def afficher():
     paquets, couleur = r["paquets"], DECISIONS[r["decision"]][0]
     scores = [p["score"] for p in paquets if p["score"] is not None]
     nb_alertes = sum(p["nb_alertes"] for p in paquets)
+    etages = ", ".join(f'{sum(p.get("etage") == e for p in paquets)} {e}' for e in ("rouge", "vert", "gris")
+                       if any(p.get("etage") == e for p in paquets))
     st.markdown(chaine([
         ("terminal", "Agent IA", "Claude Code", escape(cmd[:28]), "#C96442"),
-        ("plug", "Hook", "Axel", f"{len(paquets)} paquet(s) détecté(s)", "#C96442"),
-        ("search", "Scanner", "Magaret", f"{nb_alertes} alerte(s)", "#C96442"),
-        ("gauge", "Scoring", "Donia", f"max {max(scores):g} / 100" if scores else "indisponible", "#C96442"),
-        ("scale", "Décision", "Axel", DECISIONS[r["decision"]][2], couleur),
+        ("plug", "Hook", "PreToolUse", f"{len(paquets)} paquet(s) détecté(s)", "#C96442"),
+        ("search", "Scanner", "OSV · registres", f"{nb_alertes} alerte(s)", "#C96442"),
+        ("filter", "Filtres", "rouge · vert · gris", etages, "#C96442"),
+        ("gauge", "Scoring", "zone grise", f"max {max(scores):g} / 100" if scores else "non nécessaire",
+         "#C96442" if scores else None),
+        ("scale", "Décision", "allow · ask · deny", DECISIONS[r["decision"]][2], couleur),
     ]), unsafe_allow_html=True)
 
     _, fond, _ = DECISIONS[r["decision"]]

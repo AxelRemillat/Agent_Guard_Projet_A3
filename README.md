@@ -1,13 +1,43 @@
-# 🛡️ AgentGuard — V1 intégrée (PFE ESME groupe 4)
+# 🛡️ AgentGuard — V1.1 (PFE ESME groupe 4)
 
-Contrôle en temps réel des paquets installés par un agent IA de code (Claude Code).
-**Donia Gheyouche** (scoring, cheffe de projet) · **Magaret Ngwanya** (scanner) · **Axel Remillat** (hook, décision, interface).
+Contrôle en temps réel des paquets installés par les agents IA de code (Claude Code).
+Une installation sur le PC protège **tous** les agents Claude Code, dans tous les projets.
 
 ```
-Claude Code ──► Hook PreToolUse ──► Scanner ──► adaptateur ──► Scoring /100 ──► Décision ──► Claude Code
-  (agent)          (Axel)          (Magaret)      (Axel)          (Donia)         (Axel)     allow / ask / deny
-                                                                                    └──► journal ──► interface Streamlit
+Agent ─► Hook PreToolUse ─► Scanner ─► Filtres ─────────────┬─► Décision ─► agent (allow / ask / deny)
+                           (OSV, registres)  rouge → bloqué    │
+                                             vert  → autorisé  │
+                                             gris  → Scoring ──┘   (CVSS × EPSS, règles anti faux négatif)
+                                                                └─► journal ─► tableau de bord (une carte par agent)
 ```
+
+## Utilisation par un développeur (3 étapes)
+
+1. `git clone https://github.com/AxelRemillat/Agent_Guard_Projet_A3` puis `pip install -r requirements.txt`
+2. `python installer.py` : ajoute le hook dans `~/.claude/settings.json` (sauvegarde faite) et affiche le code de l'appareil.
+   Pour relier le PC au site en ligne : `python installer.py --url <URL Supabase> --cle <clé publique>`.
+3. Travailler normalement dans VS Code avec Claude Code. Chaque agent apparaît dans **Activité en direct → Mes agents**
+   (interface locale : `python -m streamlit run interface/app.py`, ou le site en ligne avec le code de l'appareil).
+
+Désinstaller : `python installer.py --desinstaller`. Journal : `~/.agentguard/journal.jsonl`.
+
+## Scoring V2 : l'entonnoir
+
+| Filtre | Règle | Décision |
+|---|---|---|
+| Liste rouge | malware connu, paquet inexistant (nom halluciné), typosquatting, faille du catalogue **KEV** (CISA), version retirée | bloqué, sans calcul |
+| Liste verte | top 2 000 des paquets, plus d'un an, aucune faille connue | autorisé, sans calcul |
+| Zone grise | tout le reste | scoring sur 100 |
+
+Dans la zone grise : vulnérabilités = **2 × CVSS** (gravité, 20 pts) + **10 × rang EPSS** (probabilité d'exploitation sous 30 jours, 10 pts).
+Bloqué d'office : malware, hash invalide, faille KEV, EPSS ≥ 50 %. Jamais autorisé seul : faille connue, paquet de moins de 30 jours, analyse incomplète.
+Sources gratuites et sans clé : OSV.dev, PyPI, npm, CISA KEV, FIRST EPSS (cache local 24 h).
+
+## Liaison PC → site en ligne (optionnelle)
+
+Le PC envoie chaque action dans une table Supabase (`supabase/schema.sql`) : insertion seule, aucune lecture directe.
+Le site lit les actions d'un appareil avec la fonction `lire_evenements(code)`. Secrets Streamlit : `SUPABASE_URL`, `SUPABASE_CLE`
+(clé publique), et optionnellement `AGENTGUARD_CODE`. Sans liaison, l'interface lancée sur le PC lit le journal local.
 
 ## Qui a fait quoi (et où c'est)
 
