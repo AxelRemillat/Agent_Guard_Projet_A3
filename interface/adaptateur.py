@@ -15,15 +15,22 @@ def _controle_fait(paquet: dict) -> bool:
     return bool(checks.get("osv") or checks.get("trivy"))
 
 
-def vers_scoring(paquet: dict) -> dict:
-    """Paquet du scanner -> dict au format scoring.validator.PackageInput."""
+def vers_scoring(paquet: dict, epss: dict | None = None, kev: set | None = None) -> dict:
+    """Paquet du scanner -> dict au format scoring.validator.PackageInput (enrichi EPSS et KEV)."""
+    epss, kev = epss or {}, kev or set()
     reg = paquet.get("registry") or {}
     fait = _controle_fait(paquet)
     vulns = paquet.get("vulns") or []
 
     # Seules les vraies failles (CVE / GHSA) vont dans « vulns » ;
     # malware, typosquat, etc. sont traités par d'autres champs.
-    cves = [{"id": v["id"], "cvss": v.get("cvss")} for v in vulns if v.get("type") == "vulnerability"]
+    cves = []
+    for v in vulns:
+        if v.get("type") != "vulnerability":
+            continue
+        e = epss.get(v.get("cve") or "", {})
+        cves.append({"id": v["id"], "cvss": v.get("cvss"), "kev": v.get("cve") in kev,
+                     "epss": e.get("epss"), "epss_percentile": e.get("percentile")})
 
     version_existe = reg.get("version_exists")
     return {

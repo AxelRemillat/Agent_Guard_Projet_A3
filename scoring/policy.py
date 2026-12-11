@@ -26,6 +26,19 @@ def priority_rule(pkg: PackageInput, w: dict) -> Optional[str]:
         return "Hash non conforme au hash de référence"
     if w.get("block_on_kev") and pkg.vulns and any(v.kev for v in pkg.vulns):
         return "Vulnérabilité activement exploitée (CISA KEV)"
+    seuil = w.get("safety", {}).get("epss_block")
+    if seuil and pkg.vulns and any((v.epss or 0) >= seuil for v in pkg.vulns):
+        return f"Exploitation très probable (EPSS ≥ {seuil:.0%})"
+    return None
+
+
+def safety_rule(pkg: PackageInput, w: dict) -> Optional[str]:
+    """Règles anti faux négatif : jamais d'autorisation automatique dans ces cas."""
+    cfg = w.get("safety", {})
+    if pkg.vulns:
+        return "Faille connue sur cette version : validation humaine obligatoire"
+    if pkg.age_days is not None and pkg.age_days < cfg.get("new_package_days", 0):
+        return f"Paquet publié il y a {pkg.age_days} jour(s) : trop récent pour être autorisé seul"
     return None
 
 
@@ -55,15 +68,19 @@ def decide(score: float, pkg: PackageInput, w: dict) -> dict:
     decision = DECISION_BY_LEVEL[level]
     override = priority_rule(pkg, w)
 
+    safety = None if override else safety_rule(pkg, w)
     if override:
         level, decision = "critical", "deny"
     elif decision == "allow" and essential_missing:
         decision = "ask"  # données essentielles manquantes -> validation humaine
+    elif decision == "allow" and safety:
+        decision = "ask"
 
     return {
         "level": level,
         "decision": decision,
         "override_rule": override,
+        "safety_rule": safety,
         "incomplete": bool(essential_missing),
         "essential_missing": essential_missing,
         "unknown_checks": unknown,

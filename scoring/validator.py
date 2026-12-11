@@ -18,7 +18,8 @@ class Vulnerability(BaseModel):
     id: str
     cvss: Optional[float] = Field(default=None, ge=0, le=10)
     kev: bool = False                       # exploitation confirmée (CISA KEV)
-    epss: Optional[float] = Field(default=None, ge=0, le=1)
+    epss: Optional[float] = Field(default=None, ge=0, le=1)            # probabilité sous 30 jours
+    epss_percentile: Optional[float] = Field(default=None, ge=0, le=1) # rang parmi toutes les CVE
 
 
 class PackageInput(BaseModel):

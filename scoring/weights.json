@@ -7,8 +7,10 @@
     "history": 10
   },
   "vulnerabilities": {
-    "cvss_multiplier": 3,
-    "default_cvss_if_unknown": 5.0
+    "cvss_multiplier": 2,
+    "default_cvss_if_unknown": 5.0,
+    "epss_points": 10,
+    "epss_if_unknown": 0.5
   },
   "integrity": {
     "inconsistent_origin": 15,
@@ -37,6 +39,15 @@
     "high": 50,
     "critical": 75
   },
-  "essential_checks": ["vulnerabilities", "hash_status", "malicious"],
-  "block_on_kev": true
+  "essential_checks": [
+    "vulnerabilities",
+    "hash_status",
+    "malicious"
+  ],
+  "block_on_kev": true,
+  "safety": {
+    "new_package_days": 30,
+    "epss_block": 0.5,
+    "min_decision_if_vulns": "ask"
+  }
 }

@@ -30,6 +30,8 @@ def analyze(raw: dict, weights: Optional[dict] = None) -> dict:
     reasons: list[str] = []
     if pol["override_rule"]:
         reasons.append(f"RÈGLE PRIORITAIRE : {pol['override_rule']}")
+    if pol.get("safety_rule"):
+        reasons.append(f"SÉCURITÉ : {pol['safety_rule']}")
     for r in sorted(results, key=lambda r: r.points, reverse=True):
         reasons.extend(r.reasons)
 
@@ -43,6 +45,7 @@ def analyze(raw: dict, weights: Optional[dict] = None) -> dict:
         "incomplete": pol["incomplete"],
         "coverage": pol["coverage"],
         "override_rule": pol["override_rule"],
+        "safety_rule": pol.get("safety_rule"),
         "reasons": reasons,
         "missing_data": missing_data_messages(pol),
         "recommendations": build_recommendations(pol["decision"], pol, pkg.package),
