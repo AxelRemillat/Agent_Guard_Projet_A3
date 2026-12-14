@@ -78,7 +78,7 @@ export default function App() {
             </div>
             <div className="entete-agents">
               <h2>Espace de travail <span className="compteur">{agents.length} agent{agents.length > 1 ? 's' : ''}</span></h2>
-              <span className="gris aide">Déplace une fenêtre par sa barre, agrandis-la par le coin.</span>
+              <span className="gris aide">Attrape une fenêtre par son contour ou sa barre pour la déplacer, par un coin pour l'agrandir.</span>
               <label className="interrupteur"><input type="checkbox" checked={voirAnciens} onChange={() => setVoirAnciens(!voirAnciens)} />Anciens agents</label>
               <button className="discret" onClick={() => { reinitialiser(connexion.code); setVersion(version + 1) }}><Icone nom="grille" taille={12} />Réorganiser</button>
             </div>

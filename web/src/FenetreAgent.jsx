@@ -50,20 +50,19 @@ export default function FenetreAgent({ a, code, cle, onFermer }) {
   })
 
   return (
+    <div className="cadre" title="">
     <div className="fenetre">
-      <div className="poignee" title="Glisser pour déplacer">
       <div className="barre">
-        <span className="grip"><Icone nom="grip" taille={14} /></span>
         <span className="point" style={{ background: couleur }} />
         <span className="nom" title={a.nom}>{a.nom}</span>
         <span className="etat">{libelle}</span>
         <button className="icone" onMouseDown={(e) => e.stopPropagation()} onClick={onFermer} title="Masquer"><Icone nom="fermer" taille={14} /></button>
       </div>
+      <div className="corps">
       <div className="sous"><Icone nom="dossier" taille={12} /> {a.projet || '?'} <span>·</span> {depuis(age(a.ts))}
         {a.bloques > 0 && <span className="rouge"> · {a.bloques} installation{a.bloques > 1 ? 's' : ''} bloquée{a.bloques > 1 ? 's' : ''}</span>}
       </div>
       <div className="maintenant">{maintenant(a)}</div>
-      </div>
       <div className="fil" ref={fil}>
         {a.evts.slice(-60).map((e, i) => <Ligne key={i} e={e} />)}
         {enAttente.map((m) => <div key={m.id} className="l attente"><span className="h"><Icone nom="horloge" taille={12} /></span><div>{m.contenu}</div></div>)}
@@ -71,7 +70,7 @@ export default function FenetreAgent({ a, code, cle, onFermer }) {
       </div>
       {cle ? (
         <div className="pied">
-          <textarea value={texte} rows={3} placeholder={dictee.ecoute ? 'Je t\'écoute…' : `Écrire ou dicter à ${a.nom.slice(0, 30)}…`}
+          <textarea value={texte} rows={2} placeholder={dictee.ecoute ? 'Je t\'écoute…' : `Écrire ou dicter à ${a.nom.slice(0, 30)}…`}
             onChange={(e) => setTexte(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); envoyerTexte() } }} />
           <div className="actions">
@@ -92,6 +91,8 @@ export default function FenetreAgent({ a, code, cle, onFermer }) {
           {envoi && <div className="info">{envoi}</div>}
         </div>
       ) : <div className="pied info">Ajoute ta clé de pilotage dans les réglages pour écrire à cet agent.</div>}
+      </div>
+    </div>
     </div>
   )
 }

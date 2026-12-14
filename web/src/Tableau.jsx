@@ -8,7 +8,7 @@ import Icone from './Icones.jsx'
 
 const COLS = 24
 const LIGNE = 26 // hauteur d'une case
-const MARGE = 10 // espace entre deux cases
+const MARGE = 2 // espace entre deux cases (le cadre de saisie de chaque fenêtre fait le reste)
 const MOBILE = 700
 
 function lire(cle, defaut) {
@@ -67,7 +67,7 @@ export default function Tableau({ agents, code, cle }) {
         {largeur > 0 && (
           <GridLayout layout={layout} cols={COLS} rowHeight={LIGNE} width={largeur} margin={[MARGE, MARGE]}
             compactType={mobile ? 'vertical' : null} preventCollision={false} isDraggable={!mobile} isResizable={!mobile}
-            resizeHandles={['s', 'e', 'w', 'n', 'se', 'sw', 'ne', 'nw']} draggableHandle=".poignee" draggableCancel="button,input,textarea,a,label"
+            resizeHandles={['se', 'sw', 'ne', 'nw']} draggableHandle=".cadre" draggableCancel=".corps,button,input,textarea,a,label"
             onLayoutChange={(l) => { if (!mobile) { setDisposition(l); garder(cleDispo, l) } }}>
             {ids.map((id) => (
               <div key={id}>
