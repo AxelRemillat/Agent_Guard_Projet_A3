@@ -38,10 +38,10 @@ def envoyer(cfg: dict, evenement: dict, timeout: float = 2.5):
     """Envoie une action à la base en ligne (insertion seule)."""
     try:
         req = urllib.request.Request(
-            cfg["supabase_url"].rstrip("/") + "/rest/v1/evenements", method="POST",
-            data=json.dumps({"code": cfg["code"], "donnees": evenement}).encode("utf-8"),
+            cfg["supabase_url"].rstrip("/") + "/rest/v1/rpc/agentguard_ajouter", method="POST",
+            data=json.dumps({"p_code": cfg["code"], "p_donnees": evenement}).encode("utf-8"),
             headers={"apikey": cfg["supabase_cle"], "Authorization": f"Bearer {cfg['supabase_cle']}",
-                     "Content-Type": "application/json", "Prefer": "return=minimal"})
+                     "Content-Type": "application/json"})
         urllib.request.urlopen(req, timeout=timeout).close()
     except Exception:
         pass  # hors ligne : l'action reste dans le journal local
@@ -60,9 +60,9 @@ def lire_local(chemin: Path = JOURNAL) -> list[dict]:
 
 
 def lire_en_ligne(url: str, cle: str, code: str, timeout: float = 6) -> list[dict]:
-    """Actions d'un appareil, lues via la fonction SQL lire_evenements(code)."""
+    """Actions d'un appareil, lues via la fonction SQL agentguard_lire(code)."""
     req = urllib.request.Request(
-        url.rstrip("/") + "/rest/v1/rpc/lire_evenements", method="POST",
+        url.rstrip("/") + "/rest/v1/rpc/agentguard_lire", method="POST",
         data=json.dumps({"p_code": code}).encode("utf-8"),
         headers={"apikey": cle, "Authorization": f"Bearer {cle}", "Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=timeout) as rep:

@@ -36,7 +36,7 @@ Sources gratuites et sans clé : OSV.dev, PyPI, npm, CISA KEV, FIRST EPSS (cache
 ## Liaison PC → site en ligne (optionnelle)
 
 Le PC envoie chaque action dans une table Supabase (`supabase/schema.sql`) : insertion seule, aucune lecture directe.
-Le site lit les actions d'un appareil avec la fonction `lire_evenements(code)`. Secrets Streamlit : `SUPABASE_URL`, `SUPABASE_CLE`
+Le site lit les actions d'un appareil avec la fonction `agentguard_lire(code)` (table isolée dans le schéma `agentguard`). Secrets Streamlit : `SUPABASE_URL`, `SUPABASE_CLE`
 (clé publique), et optionnellement `AGENTGUARD_CODE`. Sans liaison, l'interface lancée sur le PC lit le journal local.
 
 ## Qui a fait quoi (et où c'est)
