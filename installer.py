@@ -47,7 +47,7 @@ def installer_compagnon():
     DEMARRAGE.parent.mkdir(parents=True, exist_ok=True)
     DEMARRAGE.write_text(f'CreateObject("WScript.Shell").Run """{python_fenetre_cachee()}"" ""{COMPAGNON}""", 0, False\n',
                          encoding="utf-16")  # VBScript lit l'Unicode avec BOM
-    subprocess.Popen([python_fenetre_cachee(), str(COMPAGNON)], cwd=str(RACINE), stdin=subprocess.DEVNULL,
+    subprocess.Popen([python_fenetre_cachee(), str(COMPAGNON), "--remplacer"], cwd=str(RACINE), stdin=subprocess.DEVNULL,
                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, close_fds=True,
                      creationflags=0x00000008 | 0x00000200)  # DETACHED_PROCESS | NEW_PROCESS_GROUP
     print(f"  Compagnon : lancé, et relancé à chaque démarrage ({DEMARRAGE.name})")

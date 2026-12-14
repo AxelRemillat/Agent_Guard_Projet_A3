@@ -15,6 +15,7 @@ import json
 import os
 import socket
 import sys
+import threading
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -150,12 +151,33 @@ def verifications():
 
 
 def verrou():
+    """Une seule instance : le port local sert de verrou, et « stop » reçu dessus arrête le compagnon
+    (utilisé par l'installation pour remplacer une ancienne version)."""
     s = socket.socket()
     try:
         s.bind(("127.0.0.1", PORT_VERROU))
-        return s
     except OSError:
         return None
+    s.listen(1)
+
+    def ecouter():
+        while True:
+            conn, _ = s.accept()
+            if conn.recv(16) == b"stop":
+                log("arrêt demandé (nouvelle version)")
+                os._exit(0)
+            conn.close()
+    threading.Thread(target=ecouter, daemon=True).start()
+    return s
+
+
+def arreter_ancien():
+    try:
+        with socket.create_connection(("127.0.0.1", PORT_VERROU), timeout=2) as c:
+            c.sendall(b"stop")
+        time.sleep(1.5)
+    except OSError:
+        pass  # aucun compagnon en cours
 
 
 def boucle(une_fois: bool = False):
@@ -200,6 +222,8 @@ def boucle(une_fois: bool = False):
 
 
 if __name__ == "__main__":
+    if "--remplacer" in sys.argv:
+        arreter_ancien()
     if "--une-fois" in sys.argv:
         boucle(une_fois=True)
     elif (v := verrou()) is not None:
