@@ -80,6 +80,14 @@ h1, h2, h3, .ag-serif {font-family: 'Source Serif 4', Georgia, serif !important;
 .stButton > button[data-testid="stBaseButton-primary"] {background: #C96442; color: #fff; border-color: #C96442; font-weight: 600;}
 .stButton > button[data-testid="stBaseButton-primary"]:hover {background: #B5583A; color: #fff;}
 div[data-testid="stTextInput"] input {border-radius: 10px; font-family: ui-monospace, Consolas, monospace;}
+[class*="st-key-s_"] button, [class*="st-key-t_"] button {justify-content: flex-start; border-radius: 8px !important;
+    border: 1px solid transparent !important; background: transparent !important; color: #1F1E1D !important; font-weight: 500;}
+[class*="st-key-s_"] button:hover, [class*="st-key-t_"] button:hover {background: #F0EEE6 !important;}
+[class*="st-key-s_"] button[data-testid="stBaseButton-primary"] {background: #EAE7DC !important; font-weight: 600;}
+[class*="st-key-t_"] button {border-bottom: 2px solid transparent !important; border-radius: 0 !important;}
+[class*="st-key-t_"] button[data-testid="stBaseButton-primary"] {border-bottom-color: #C96442 !important; font-weight: 600;}
+[class*="st-key-s_"] button > div {justify-content: flex-start !important; width: 100%;}
+[class*="st-key-s_"] p, [class*="st-key-t_"] p {white-space: nowrap; overflow: hidden; text-overflow: ellipsis;}
 </style>
 """
 

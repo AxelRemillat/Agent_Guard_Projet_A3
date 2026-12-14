@@ -36,20 +36,30 @@ def lire_settings() -> dict:
     return {}
 
 
+# PreToolUse : contrôle des actions ; les autres : suivi des sessions sur le site
+EVENEMENTS = ["PreToolUse", "UserPromptSubmit", "Notification", "Stop", "SessionStart", "SessionEnd"]
+
+
 def retirer(settings: dict) -> dict:
-    groupes = settings.get("hooks", {}).get("PreToolUse", [])
-    garder = [g for g in groupes if not any(MARQUE in h.get("command", "") for h in g.get("hooks", []))]
-    settings.setdefault("hooks", {})["PreToolUse"] = garder
+    hooks = settings.setdefault("hooks", {})
+    for nom in EVENEMENTS:
+        groupes = hooks.get(nom, [])
+        garder = [g for g in groupes if not any(MARQUE in h.get("command", "") for h in g.get("hooks", []))]
+        if garder:
+            hooks[nom] = garder
+        else:
+            hooks.pop(nom, None)
     return settings
 
 
 def installer(url: str | None, cle: str | None):
     settings = retirer(lire_settings())
     commande = f'"{Path(sys.executable).as_posix()}" "{HOOK.as_posix()}"'
-    settings["hooks"]["PreToolUse"].append({
-        "matcher": "Bash|Write|Edit|MultiEdit",
-        "hooks": [{"type": "command", "command": commande, "timeout": 20}],
-    })
+    for nom in EVENEMENTS:
+        groupe = {"hooks": [{"type": "command", "command": commande, "timeout": 20 if nom == "PreToolUse" else 10}]}
+        if nom == "PreToolUse":
+            groupe["matcher"] = "*"
+        settings["hooks"].setdefault(nom, []).append(groupe)
     SETTINGS.parent.mkdir(parents=True, exist_ok=True)
     SETTINGS.write_text(json.dumps(settings, indent=2, ensure_ascii=False), encoding="utf-8")
 

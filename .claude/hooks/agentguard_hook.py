@@ -4,6 +4,10 @@ AgentGuard - Hook PreToolUse pour Claude Code
 Installé une fois pour toutes (installer.py) dans la configuration globale de
 Claude Code : il protège TOUS les agents du PC, dans tous les projets.
 
+Il reçoit tous les événements des sessions (ouverture, message, action, fin de tour,
+attente, fermeture) pour tenir à jour la fiche de chaque session sur le site, et
+bloque une session mise en pause depuis le site.
+
 Avant chaque action d'un agent (commande Bash, création ou modification de fichier) :
   1. lit l'action envoyée par Claude Code (JSON sur l'entrée standard) ;
   2. identifie l'agent : sa session et le dossier du projet ;
@@ -23,6 +27,9 @@ sys.path.insert(0, os.path.join(RACINE, "interface"))
 
 from detection import detecter_installations  # noqa: E402
 from journal import DOSSIER, ecrire  # noqa: E402
+import sessions  # noqa: E402
+
+PAUSE = "AgentGuard : cette session est en pause (mise en pause depuis le tableau de bord AgentGuard)."
 
 
 def analyser(commande, cwd):
@@ -41,10 +48,59 @@ def erreur(msg):
         f.write(f"{datetime.now():%Y-%m-%d %H:%M:%S} {msg}\n")
 
 
+def resume_outil(outil, entree):
+    for k in ("command", "file_path", "pattern", "url", "query", "description", "prompt"):
+        if entree.get(k):
+            return f"{outil} · {str(entree[k])[:120]}"
+    return outil
+
+
+def suivre_session(evt, maintenant):
+    """Met à jour la fiche de la session. Renvoie (pause, réponse éventuelle pour Claude Code)."""
+    nom = evt.get("hook_event_name", "PreToolUse")
+    cwd = (evt.get("cwd") or os.getcwd()).replace("\\", "/")
+    champs = {"projet": os.path.basename(os.path.normpath(cwd)), "cwd": cwd, "ts": maintenant.isoformat(timespec="seconds")}
+    forcer = nom != "PreToolUse" or evt.get("tool_name") in ("Bash", "Write", "Edit", "MultiEdit")
+    if nom == "SessionStart":
+        champs.update(statut="prête", debut=champs["ts"])
+    elif nom == "UserPromptSubmit":
+        champs.update(statut="travaille", dernier_message=" ".join(str(evt.get("prompt", "")).split())[:200])
+    elif nom == "PreToolUse":
+        champs.update(statut="travaille", derniere_action=resume_outil(evt.get("tool_name", ""), evt.get("tool_input") or {}))
+    elif nom == "Notification":
+        champs.update(statut="attend", notification=str(evt.get("message", ""))[:200])
+    elif nom == "Stop":
+        champs.update(statut="prête", derniere_reponse=sessions.derniere_reponse(evt.get("transcript_path", "")))
+    elif nom == "SessionEnd":
+        champs.update(statut="fermée")
+    pause = sessions.mettre_a_jour(evt.get("session_id") or "inconnue", champs, evt.get("transcript_path", ""), forcer)
+    if nom in ("UserPromptSubmit", "Stop"):  # garde aussi une trace dans le fil de la session
+        texte = champs.get("dernier_message") if nom == "UserPromptSubmit" else champs.get("derniere_reponse")
+        if texte:
+            ecrire({"ts": champs["ts"], "heure": maintenant.strftime("%H:%M:%S"), "session": evt.get("session_id", ""),
+                    "projet": champs["projet"], "cwd": cwd, "type": "message" if nom == "UserPromptSubmit" else "reponse",
+                    "texte": texte})
+    if pause and nom == "PreToolUse":
+        return {"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
+                                       "permissionDecisionReason": PAUSE}}
+    if pause and nom == "UserPromptSubmit":
+        return {"decision": "block", "reason": PAUSE}
+    return None
+
+
 def main():
     try:
         evt = json.load(sys.stdin)
     except Exception:
+        return
+    try:
+        bloque = suivre_session(evt, datetime.now(timezone.utc).astimezone())
+    except Exception as err:
+        erreur(f"suivi session : {err!r}")
+        bloque = None
+    if bloque or evt.get("hook_event_name", "PreToolUse") != "PreToolUse":
+        if bloque:
+            print(json.dumps(bloque))
         return
     outil = evt.get("tool_name", "")
     entree = evt.get("tool_input", {}) or {}
