@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { envoyer, regler } from './api.js'
 import Icone from './Icones.jsx'
+import { useDictee } from './useDictee.js'
 import { ETATS, actionEnClair, age, depuis } from './textes.js'
 
 const VSCODE = 'vscode://anthropic.claude-code/open'
@@ -32,6 +33,7 @@ export default function FenetreAgent({ a, code, cle, onFermer }) {
   const [texte, setTexte] = useState('')
   const [envoi, setEnvoi] = useState(null)
   const fil = useRef(null)
+  const dictee = useDictee(setTexte)
   const [libelle, couleur] = ETATS[a.etat]
   const enAttente = a.messages.filter((m) => m.statut === 'en_attente')
 
@@ -41,6 +43,7 @@ export default function FenetreAgent({ a, code, cle, onFermer }) {
     try { setEnvoi(null); await f() } catch (e) { setEnvoi(`Erreur : ${e.message}`) }
   }
   const envoyerTexte = () => texte.trim() && action(async () => {
+    if (dictee.ecoute) dictee.basculer()
     await envoyer(code, cle, a.id, 'message', texte.trim())
     setTexte('')
     setEnvoi(a.etat === 'travaille' ? 'Envoyé : il le recevra à la fin de son tour en cours.' : 'Envoyé : il le reçoit dans quelques secondes.')
@@ -65,7 +68,7 @@ export default function FenetreAgent({ a, code, cle, onFermer }) {
       </div>
       {cle ? (
         <div className="pied">
-          <textarea value={texte} rows={2} placeholder={`Écrire à ${a.nom.slice(0, 30)}…`}
+          <textarea value={texte} rows={2} placeholder={dictee.ecoute ? 'Je t\'écoute…' : `Écrire ou dicter à ${a.nom.slice(0, 30)}…`}
             onChange={(e) => setTexte(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); envoyerTexte() } }} />
           <div className="actions">
@@ -77,6 +80,10 @@ export default function FenetreAgent({ a, code, cle, onFermer }) {
               <Icone nom={a.pause ? 'lecture' : 'pause'} taille={12} />{a.pause ? 'Reprendre' : 'Pause'}
             </button>
             {a.etat === 'fermee' && <a className="bouton discret" href={`${VSCODE}?session=${encodeURIComponent(a.id)}`}>Rouvrir</a>}
+            {dictee.disponible && (
+              <button className={`icone micro ${dictee.ecoute ? 'actif' : ''}`} onClick={dictee.basculer}
+                title={dictee.ecoute ? 'Arrêter la dictée' : 'Parler à l\'agent'}><Icone nom="micro" taille={14} /></button>
+            )}
             <button className="principal" onClick={envoyerTexte} disabled={!texte.trim()}><Icone nom="envoyer" taille={12} />Envoyer</button>
           </div>
           {envoi && <div className="info">{envoi}</div>}

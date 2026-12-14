@@ -77,7 +77,8 @@ export default function App() {
               <Verifier code={connexion.code} cle={connexion.cle} commandes={d.commandes} pcEnLigne={d.pcVu < 120} />
             </div>
             <div className="entete-agents">
-              <h2>Agents <span className="compteur">{agents.length}</span></h2>
+              <h2>Espace de travail <span className="compteur">{agents.length} agent{agents.length > 1 ? 's' : ''}</span></h2>
+              <span className="gris aide">Déplace une fenêtre par sa barre, agrandis-la par le coin.</span>
               <label className="interrupteur"><input type="checkbox" checked={voirAnciens} onChange={() => setVoirAnciens(!voirAnciens)} />Anciens agents</label>
               <button className="discret" onClick={() => { reinitialiser(connexion.code); setVersion(version + 1) }}><Icone nom="grille" taille={12} />Réorganiser</button>
             </div>

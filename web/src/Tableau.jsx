@@ -1,12 +1,15 @@
-// Tableau modulable des agents : chaque fenêtre se déplace (par sa barre) et s'agrandit (coin en bas à droite).
-// La disposition est gardée dans le navigateur.
-import { useMemo, useState } from 'react'
-import { Responsive, WidthProvider } from 'react-grid-layout'
+// Espace de travail : une grande grille où l'on place librement les fenêtres d'agents
+// (déplacer par la barre de titre, agrandir par le coin). Les fenêtres s'aimantent sur la grille
+// et restent là où on les pose. La disposition est gardée dans le navigateur.
+import { useEffect, useMemo, useRef, useState } from 'react'
+import GridLayout from 'react-grid-layout'
 import FenetreAgent from './FenetreAgent.jsx'
 import Icone from './Icones.jsx'
 
-const Grille = WidthProvider(Responsive)
-const COLS = { lg: 12, md: 12, sm: 6, xs: 1 }
+const COLS = 24
+const LIGNE = 26 // hauteur d'une case
+const MARGE = 10 // espace entre deux cases
+const MOBILE = 700
 
 function lire(cle, defaut) {
   try { return JSON.parse(localStorage.getItem(cle)) ?? defaut } catch { return defaut }
@@ -15,36 +18,39 @@ function garder(cle, valeur) {
   try { localStorage.setItem(cle, JSON.stringify(valeur)) } catch { /* navigation privée */ }
 }
 
-// Première visite : 3 agents par ligne (2 sur écran moyen, 1 sur téléphone). Ensuite, les nouveaux arrivent en bas.
-function placeParDefaut(i, cols, premiere) {
-  const w = cols >= 12 ? 4 : cols
-  if (!premiere) return { x: 0, y: Infinity, w, h: 12 }
-  const parLigne = Math.max(1, Math.floor(cols / w))
-  return { x: (i % parLigne) * w, y: Math.floor(i / parLigne) * 12, w, h: 12 }
-}
-
 export default function Tableau({ agents, code, cle }) {
-  const cleDispo = `ag_disposition_${code}`
+  const cleDispo = `ag_espace_${code}`
   const cleMasques = `ag_masques_${code}`
-  const [dispositions, setDispositions] = useState(() => lire(cleDispo, {}))
+  const [disposition, setDisposition] = useState(() => lire(cleDispo, []))
   const [masques, setMasques] = useState(() => lire(cleMasques, []))
+  const [largeur, setLargeur] = useState(0)
+  const zone = useRef(null)
+  const mobile = largeur > 0 && largeur < MOBILE
   const ids = agents.map((a) => a.id).filter((id) => !masques.includes(id))
 
-  const layouts = useMemo(() => {
-    const out = {}
-    for (const bp of Object.keys(COLS)) {
-      const connues = Object.fromEntries((dispositions[bp] || []).map((l) => [l.i, l]))
-      const premiere = !dispositions[bp]?.length
-      out[bp] = ids.map((id, i) => connues[id] || { i: id, ...placeParDefaut(i, COLS[bp], premiere), minW: 1, minH: 7 })
-    }
-    return out
-  }, [ids.join('|'), dispositions]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { // la grille suit la largeur de l'écran
+    const obs = new ResizeObserver(([e]) => setLargeur(Math.floor(e.contentRect.width)))
+    if (zone.current) obs.observe(zone.current)
+    return () => obs.disconnect()
+  }, [])
+
+  const layout = useMemo(() => {
+    if (mobile) return ids.map((id, i) => ({ i: id, x: 0, y: i * 14, w: COLS, h: 14 }))
+    const connues = Object.fromEntries(disposition.map((l) => [l.i, l]))
+    const premiere = disposition.length === 0
+    return ids.map((id, i) => connues[id] || {
+      i: id, w: 8, h: 15, minW: 4, minH: 8,
+      x: premiere ? (i % 3) * 8 : 0, y: premiere ? Math.floor(i / 3) * 15 : Infinity,
+    })
+  }, [ids.join('|'), disposition, mobile]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const changerMasques = (m) => { setMasques(m); garder(cleMasques, m) }
   const cachees = agents.filter((a) => masques.includes(a.id))
+  const pas = largeur ? (largeur - MARGE * (COLS + 1)) / COLS + MARGE : 0
+  const lignesUtilisees = Math.max(0, ...layout.map((l) => (Number.isFinite(l.y) ? l.y + l.h : 0)))
 
   return (
-    <>
+    <div className="espace-bloc">
       {cachees.length > 0 && (
         <div className="cachees">Masqués
           {cachees.map((a) => (
@@ -54,20 +60,27 @@ export default function Tableau({ agents, code, cle }) {
           ))}
         </div>
       )}
-      <Grille className="grille" layouts={layouts} cols={COLS} rowHeight={30} margin={[12, 12]}
-        breakpoints={{ lg: 1200, md: 900, sm: 600, xs: 0 }} draggableHandle=".barre"
-        draggableCancel="button,input,textarea,a,label"
-        onLayoutChange={(_, tout) => { setDispositions(tout); garder(cleDispo, tout) }}>
-        {ids.map((id) => (
-          <div key={id}>
-            <FenetreAgent a={agents.find((a) => a.id === id)} code={code} cle={cle} onFermer={() => changerMasques([...masques, id])} />
-          </div>
-        ))}
-      </Grille>
-    </>
+      <div ref={zone} className={`espace ${mobile ? 'mobile' : ''}`} style={{
+        '--pas-x': `${pas}px`, '--pas-y': `${LIGNE + MARGE}px`, '--marge': `${MARGE / 2}px`,
+        minHeight: `max(calc(100vh - 120px), ${(lignesUtilisees + 8) * (LIGNE + MARGE)}px)`,
+      }}>
+        {largeur > 0 && (
+          <GridLayout layout={layout} cols={COLS} rowHeight={LIGNE} width={largeur} margin={[MARGE, MARGE]}
+            compactType={mobile ? 'vertical' : null} preventCollision={!mobile} isDraggable={!mobile} isResizable={!mobile}
+            draggableHandle=".barre" draggableCancel="button,input,textarea,a,label"
+            onLayoutChange={(l) => { if (!mobile) { setDisposition(l); garder(cleDispo, l) } }}>
+            {ids.map((id) => (
+              <div key={id}>
+                <FenetreAgent a={agents.find((a) => a.id === id)} code={code} cle={cle} onFermer={() => changerMasques([...masques, id])} />
+              </div>
+            ))}
+          </GridLayout>
+        )}
+      </div>
+    </div>
   )
 }
 
 export function reinitialiser(code) {
-  try { localStorage.removeItem(`ag_disposition_${code}`); localStorage.removeItem(`ag_masques_${code}`) } catch { /* */ }
+  try { localStorage.removeItem(`ag_espace_${code}`); localStorage.removeItem(`ag_masques_${code}`) } catch { /* */ }
 }
