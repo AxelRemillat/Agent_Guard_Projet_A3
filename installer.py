@@ -13,6 +13,8 @@ Ce que fait le script :
      (--url et --cle, ou variables AGENTGUARD_URL / AGENTGUARD_CLE).
 """
 import argparse
+import os
+import subprocess
 import json
 import secrets
 import shutil
@@ -27,6 +29,28 @@ sys.path.insert(0, str(RACINE / "interface"))
 from journal import CONFIG, DOSSIER, config  # noqa: E402
 
 MARQUE = "agentguard_hook.py"
+COMPAGNON = RACINE / "compagnon.py"
+DEMARRAGE = Path(os.environ.get("APPDATA", "")) / "Microsoft/Windows/Start Menu/Programs/Startup/AgentGuard.vbs"
+
+
+def python_fenetre_cachee() -> str:
+    """pythonw.exe (sans fenêtre) s'il existe à côté de python.exe."""
+    w = Path(sys.executable).with_name("pythonw.exe")
+    return str(w if w.exists() else sys.executable)
+
+
+def installer_compagnon():
+    """Lance le compagnon maintenant et à chaque démarrage de Windows."""
+    if os.name != "nt":
+        print("  Compagnon : lancez « python compagnon.py & » (démarrage automatique : Windows seulement)")
+        return
+    DEMARRAGE.parent.mkdir(parents=True, exist_ok=True)
+    DEMARRAGE.write_text(f'CreateObject("WScript.Shell").Run """{python_fenetre_cachee()}"" ""{COMPAGNON}""", 0, False\n',
+                         encoding="utf-16")  # VBScript lit l'Unicode avec BOM
+    subprocess.Popen([python_fenetre_cachee(), str(COMPAGNON)], cwd=str(RACINE), stdin=subprocess.DEVNULL,
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, close_fds=True,
+                     creationflags=0x00000008 | 0x00000200)  # DETACHED_PROCESS | NEW_PROCESS_GROUP
+    print(f"  Compagnon : lancé, et relancé à chaque démarrage ({DEMARRAGE.name})")
 
 
 def lire_settings() -> dict:
@@ -74,6 +98,7 @@ def installer(url: str | None, cle: str | None):
     print(f"  Hook     : {commande}")
     print(f"  Journal  : {DOSSIER / 'journal.jsonl'}")
     print(f"  Code de cet appareil : {cfg['code']}")
+    installer_compagnon()
     print("  Liaison avec le site : " + ("activée" if cfg.get("supabase_url") else "non configurée (mode local)"))
     print("\nRedémarrez vos sessions Claude Code (ou tapez /hooks) pour que le hook soit pris en compte.")
 
@@ -81,11 +106,12 @@ def installer(url: str | None, cle: str | None):
 def desinstaller():
     settings = retirer(lire_settings())
     SETTINGS.write_text(json.dumps(settings, indent=2, ensure_ascii=False), encoding="utf-8")
+    if DEMARRAGE.exists():
+        DEMARRAGE.unlink()
     print("Hook AgentGuard retiré de la configuration de Claude Code (journal conservé).")
 
 
 if __name__ == "__main__":
-    import os
     p = argparse.ArgumentParser(description="Installe AgentGuard pour tous les agents Claude Code du PC")
     p.add_argument("--desinstaller", action="store_true")
     p.add_argument("--url", default=os.environ.get("AGENTGUARD_URL"))

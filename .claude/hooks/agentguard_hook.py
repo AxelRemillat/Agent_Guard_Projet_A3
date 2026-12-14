@@ -68,18 +68,13 @@ def suivre_session(evt, maintenant):
     elif nom == "PreToolUse":
         champs.update(statut="travaille", derniere_action=resume_outil(evt.get("tool_name", ""), evt.get("tool_input") or {}))
     elif nom == "Notification":
-        champs.update(statut="attend", notification=str(evt.get("message", ""))[:200])
+        champs.pop("ts")  # l'attente vaut jusqu'à la prochaine activité (vue par le compagnon)
+        champs.update(attend_ts=maintenant.isoformat(timespec="seconds"), notification=str(evt.get("message", ""))[:200])
     elif nom == "Stop":
         champs.update(statut="prête", derniere_reponse=sessions.derniere_reponse(evt.get("transcript_path", "")))
     elif nom == "SessionEnd":
         champs.update(statut="fermée")
     pause = sessions.mettre_a_jour(evt.get("session_id") or "inconnue", champs, evt.get("transcript_path", ""), forcer)
-    if nom in ("UserPromptSubmit", "Stop"):  # garde aussi une trace dans le fil de la session
-        texte = champs.get("dernier_message") if nom == "UserPromptSubmit" else champs.get("derniere_reponse")
-        if texte:
-            ecrire({"ts": champs["ts"], "heure": maintenant.strftime("%H:%M:%S"), "session": evt.get("session_id", ""),
-                    "projet": champs["projet"], "cwd": cwd, "type": "message" if nom == "UserPromptSubmit" else "reponse",
-                    "texte": texte})
     if pause and nom == "PreToolUse":
         return {"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
                                        "permissionDecisionReason": PAUSE}}
@@ -119,8 +114,9 @@ def main():
     if outil == "Bash":
         commande = entree.get("command", "")
         installs = detecter_installations(commande)
-        ligne.update(type="installation" if installs else "commande", commande=commande[:500],
-                     installations=installs)
+        if not installs:
+            return  # commande ordinaire : suivie par le compagnon
+        ligne.update(type="installation", commande=commande[:500], installations=installs)
         if installs:
             analyse = analyser(commande, cwd)
             if analyse:
@@ -131,12 +127,8 @@ def main():
                         "permissionDecision": analyse["decision"],
                         "permissionDecisionReason": analyse["raison"],
                     }}
-    elif outil in ("Write", "Edit", "MultiEdit"):
-        chemin = entree.get("file_path", "").replace("\\", "/")
-        ligne.update(type="fichier", action="création" if outil == "Write" else "modification",
-                     fichier=chemin.removeprefix(ligne["cwd"]).lstrip("/"))
     else:
-        return
+        return  # fichiers et autres actions : suivis par le compagnon
 
     ecrire(ligne)
     if reponse:

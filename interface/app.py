@@ -31,7 +31,7 @@ with d.popover("⚙️ Réglages", use_container_width=True):
 code = (st.session_state.get("code") or secret("AGENTGUARD_CODE") or "").strip() or None
 
 
-def bandeau(agents: list[dict], alertes: list[dict]):
+def bandeau(agents: list[dict], alertes: list[dict], signe: float):
     bloques = [p for p in alertes if p["decision"] == "deny" and donnees.age(p.get("ts")) < 86400]
     au_travail = sum(a["etat"] in ("travaille", "attend") for a in agents)
     attente = [a for a in agents if a["etat"] == "attend"]
@@ -44,17 +44,19 @@ def bandeau(agents: list[dict], alertes: list[dict]):
             + " aujourd'hui", "#B42318"
     else:
         titre, c = "Tout va bien", "#1E7F4F"
+    pc = ('<span style="color:#1E7F4F">● PC connecté</span>' if signe < 120 else
+          '<span style="color:#B42318">● PC hors ligne</span> (le compagnon AgentGuard ne tourne pas)')
     st.markdown(f'<div class="ag-bandeau" style="border-color:{c}"><div class="titre" style="color:{c}">{titre}</div>'
-                f'<div class="ag-muted">{au_travail} agent(s) au travail · AgentGuard vérifie chaque paquet '
+                f'<div class="ag-muted">{pc} · {au_travail} agent(s) au travail · AgentGuard vérifie chaque paquet '
                 f'qu\'ils installent et bloque les dangereux avant qu\'ils arrivent sur ton PC.</div></div>',
                 unsafe_allow_html=True)
 
 
 @st.fragment(run_every="5s")
 def en_direct():
-    agents, evts, en_ligne = donnees.charger(code)
+    agents, evts, en_ligne, signe = donnees.charger(code)
     alertes = donnees.alertes(evts)
-    bandeau(agents, alertes)
+    bandeau(agents, alertes, signe)
     ecran_agents.afficher(agents, code, en_ligne)
     st.markdown("")
     ecran_alertes.afficher_alertes(alertes)

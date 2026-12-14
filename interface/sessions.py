@@ -17,7 +17,16 @@ from journal import DOSSIER, config
 
 FICHIER = DOSSIER / "sessions.json"
 SYNCHRO_SECONDES = 8  # pour les petites actions (Read, Grep...), synchro en ligne au plus toutes les 8 s
-CLES_TITRE = ("customTitle", "aiTitle", "title", "summary")
+# lignes de titre dans la transcription : type -> clé (priorité : renommage > titre automatique > résumé)
+TITRES = {"custom-title": "customTitle", "ai-title": "aiTitle", "summary": "summary"}
+
+
+def titre_de_ligne(d: dict) -> tuple[int, str] | None:
+    """(priorité, titre) si la ligne porte un titre de session."""
+    cle = TITRES.get(d.get("type"))
+    if cle and isinstance(d.get(cle), str) and d[cle].strip():
+        return list(TITRES).index(d["type"]), d[cle].strip()[:80]
+    return None
 
 
 # ---------- local ----------
@@ -68,17 +77,16 @@ def titre(transcription: str) -> str | None:
         trouve, premier = None, None
         with open(transcription, encoding="utf-8", errors="replace") as f:
             for ligne in f:
-                if '"title"' in ligne or 'Title"' in ligne or '"summary"' in ligne:
+                if "-title" in ligne[:40] or '"summary"' in ligne[:40]:
                     try:
-                        d = json.loads(ligne)
+                        t = titre_de_ligne(json.loads(ligne))
                     except json.JSONDecodeError:
-                        continue
-                    for k in CLES_TITRE:
-                        if isinstance(d.get(k), str) and d[k].strip():
-                            trouve = d[k].strip()  # on garde le plus récent
-                            break
+                        t = None
+                    if t and (trouve is None or t[0] <= trouve[0]):
+                        trouve = t
                 elif premier is None and '"type":"user"' in ligne.replace(" ", ""):
                     premier = texte_message(ligne)
+        trouve = trouve[1] if trouve else None
         return trouve or premier
     except OSError:
         return None

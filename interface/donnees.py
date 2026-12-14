@@ -30,13 +30,15 @@ def etat(f: dict) -> str:
     a, s = age(f.get("ts")), f.get("statut")
     if f.get("pause"):
         return "pause"
-    if s == "fermée" or a > 6 * 3600 or (s == "travaille" and a > 900):
+    if s == "fermée" or a > 3 * 86400:
         return "fermee"
-    return {"travaille": "travaille", "attend": "attend"}.get(s, "prete")
+    if f.get("attend_ts") and age(f["attend_ts"]) < a:  # notification plus récente que la dernière activité
+        return "attend"
+    return "travaille" if s == "travaille" and a < 300 else "prete"
 
 
-def charger(code: str | None) -> tuple[list[dict], list[dict], bool]:
-    """Renvoie (agents, événements, en_ligne)."""
+def charger(code: str | None) -> tuple[list[dict], list[dict], bool, float]:
+    """Renvoie (agents, événements, en_ligne, secondes depuis le dernier signe du compagnon)."""
     evts, _ = evenements("pc", code)
     url, cle = secret("SUPABASE_URL"), secret("SUPABASE_CLE")
     en_ligne = bool(url and cle and code)
@@ -44,6 +46,7 @@ def charger(code: str | None) -> tuple[list[dict], list[dict], bool]:
         fiches = sessions.lire_en_ligne(url, cle, code) if en_ligne else sessions.lire_local()
     except Exception:
         fiches = {}
+    pc = fiches.pop("_pc", {})
     agents = []
     for sid, f in fiches.items():
         evts_agent = [e for e in evts if e.get("session") == sid]
@@ -53,7 +56,7 @@ def charger(code: str | None) -> tuple[list[dict], list[dict], bool]:
                        "verifies": len(installs),
                        "bloques": sum(e["analyse"]["decision"] == "deny" for e in installs)})
     agents.sort(key=lambda a: (a["etat"] == "fermee", age(a.get("ts"))))
-    return agents, evts, en_ligne
+    return agents, evts, en_ligne, age(pc.get("ts"))
 
 
 def action_en_clair(texte: str | None) -> str:

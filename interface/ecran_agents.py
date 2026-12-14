@@ -22,6 +22,8 @@ def carte(a: dict) -> str:
         maintenant = escape(a.get("notification") or "Il attend ta validation dans VS Code")
     elif a["etat"] == "travaille":
         maintenant = escape(action_en_clair(a.get("derniere_action")))
+    elif a["etat"] == "prete" and a.get("derniere_reponse"):
+        maintenant = f"<i>{escape(a['derniere_reponse'][:140])}</i>"
     else:
         maintenant = f"Dernière activité {depuis(age(a.get('ts')))}"
     bouclier = (f'<span style="color:#B42318;font-weight:600">{a["bloques"]} installation(s) bloquée(s)</span>'
@@ -43,10 +45,11 @@ def basculer_pause(a: dict, code: str | None, en_ligne: bool):
 def afficher(agents: list[dict], code: str | None, en_ligne: bool):
     ouverts = [a for a in agents if a["etat"] != "fermee"]
     tete, bouton = st.columns([3, 1])
-    tete.markdown(f"### Tes agents <span class='ag-compte'>{len(ouverts)} ouvert(s)</span>", unsafe_allow_html=True)
+    recents = sum(a["etat"] != "fermee" and age(a.get("ts")) < 86400 for a in agents)
+    tete.markdown(f"### Tes agents <span class='ag-compte'>{recents} actif(s) aujourd'hui</span>", unsafe_allow_html=True)
     bouton.markdown(f'<div style="text-align:right;padding-top:.6rem">{lien(VSCODE, "＋ Nouvel agent", True)}</div>',
                     unsafe_allow_html=True)
-    voir_tout = st.toggle("Afficher aussi les agents fermés", value=False) if len(ouverts) < len(agents) else True
+    voir_tout = st.toggle("Afficher aussi les anciens agents", value=False) if len(ouverts) < len(agents) else True
     liste = agents if voir_tout else ouverts
     if not liste:
         st.markdown('<div class="ag-vide">Aucun agent ouvert pour l\'instant. Ouvre une session Claude Code dans '
@@ -71,9 +74,10 @@ def afficher(agents: list[dict], code: str | None, en_ligne: bool):
     actif = next((a for a in liste if a["id"] == choisi), None)
     if actif:
         activite(actif)
-    st.markdown('<div class="ag-astuce">Un agent déjà ouvert n\'apparaît pas ? Dans VS Code : <b>Ctrl+Maj+P</b> '
-                '→ <b>Developer: Reload Window</b>. Tes sessions se rouvrent et AgentGuard les voit.</div>',
-                unsafe_allow_html=True)
+    st.markdown('<div class="ag-astuce">Les agents apparaissent tout seuls, en temps réel, grâce au compagnon '
+                'AgentGuard qui tourne sur ton PC. La <b>pause</b> et le <b>blocage des paquets</b> marchent pour les '
+                'sessions ouvertes après l\'installation (sinon, dans VS Code : Ctrl+Maj+P → Developer: Reload Window).'
+                '</div>', unsafe_allow_html=True)
 
 
 def ligne(e: dict) -> str | None:
