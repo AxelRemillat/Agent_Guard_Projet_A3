@@ -243,6 +243,7 @@ def boucle(une_fois: bool = False):
     suivies: dict[Path, Session] = {}
     premier, dernier_signe = True, 0.0
     log(f"démarrage, dossier surveillé : {PROJETS}")
+    (DOSSIER / "compagnon.version").write_text(str(Path(__file__).stat().st_mtime), encoding="utf-8")
     try:
         sessions.cle_pilotage()
     except Exception as err:

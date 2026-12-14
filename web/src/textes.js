@@ -1,12 +1,12 @@
 // Tout ce qui traduit les données techniques en français simple.
 
 export const ETATS = {
-  travaille: ['Travaille', '#1E7F4F'],
-  attend: ['Attend ta réponse', '#C77700'],
-  pilote: ['Attend ton message', '#7C3AED'],
-  prete: ['A fini', '#2563EB'],
-  pause: ['En pause', '#B42318'],
-  fermee: ['Fermé', '#9A988F'],
+  travaille: ['Travaille', 'var(--vert)'],
+  attend: ['Attend ta réponse', 'var(--orange)'],
+  pilote: ['Attend ton message', 'var(--violet)'],
+  prete: ['A fini', 'var(--bleu)'],
+  pause: ['En pause', 'var(--rouge)'],
+  fermee: ['Fermé', 'var(--gris)'],
 }
 
 export const age = (ts) => {
@@ -63,9 +63,9 @@ export function explication(p) {
 }
 
 export const VERDICTS = {
-  deny: ['⛔', 'Bloqué', '#B42318', '#FDECEA'],
-  ask: ['⚠️', 'À vérifier', '#A15C07', '#FCF1DE'],
-  allow: ['✅', 'Sans danger', '#1E7F4F', '#E7F4EC'],
+  deny: ['Bloqué', 'var(--rouge)'],
+  ask: ['À vérifier', 'var(--orange)'],
+  allow: ['Sans danger', 'var(--vert)'],
 }
 
 // Paquets bloqués ou à vérifier, du plus récent au plus ancien, sans doublon.

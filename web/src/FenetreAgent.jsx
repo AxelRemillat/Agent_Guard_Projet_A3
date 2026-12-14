@@ -1,26 +1,28 @@
 // Fenêtre d'un agent : état, activité en direct, et zone pour lui écrire.
 import { useEffect, useRef, useState } from 'react'
 import { envoyer, regler } from './api.js'
+import Icone from './Icones.jsx'
 import { ETATS, actionEnClair, age, depuis } from './textes.js'
 
 const VSCODE = 'vscode://anthropic.claude-code/open'
+const INSTALL = { allow: ['valide', 'autorisée', 'var(--vert)'], ask: ['attention', 'à valider', 'var(--orange)'], deny: ['interdit', 'bloquée', 'var(--rouge)'] }
 
 function Ligne({ e }) {
   const h = <span className="h">{(e.heure || '').slice(0, 5)}</span>
-  if (e.type === 'message') return <div className="l moi">{h}<div><b>Toi</b> · {e.texte}</div></div>
-  if (e.type === 'reponse') return <div className="l ia">{h}<div><b>Claude</b> · {e.texte}</div></div>
+  if (e.type === 'message') return <div className="l moi">{h}<Icone nom="utilisateur" taille={13} /><div>{e.texte}</div></div>
+  if (e.type === 'reponse') return <div className="l ia">{h}<Icone nom="etoile" taille={13} /><div>{e.texte}</div></div>
   if (e.type === 'fichier') {
-    return <div className="l">{h}<div>✏️ {e.action === 'création' ? 'a créé' : 'a modifié'} <code>{(e.fichier || '').split('/').pop()}</code></div></div>
+    return <div className="l">{h}<Icone nom="fichier" taille={13} /><div>{e.action === 'création' ? 'Crée' : 'Modifie'} <code>{(e.fichier || '').split('/').pop()}</code></div></div>
   }
   if (e.analyse) {
-    const [ico, mot] = { allow: ['✅', 'autorisée'], ask: ['⚠️', 'à valider'], deny: ['⛔', 'bloquée'] }[e.analyse.decision]
-    return <div className="l">{h}<div>{ico} Installation de <b>{e.analyse.paquets.map((p) => p.package).join(', ')}</b> {mot}</div></div>
+    const [ico, mot, c] = INSTALL[e.analyse.decision]
+    return <div className="l">{h}<Icone nom={ico} taille={13} style={{ color: c }} /><div>Installation de <b>{e.analyse.paquets.map((p) => p.package).join(', ')}</b> <span style={{ color: c }}>{mot}</span></div></div>
   }
-  return <div className="l">{h}<div>▶️ <code>{(e.commande || '').slice(0, 90)}</code></div></div>
+  return <div className="l">{h}<Icone nom="terminal" taille={13} /><div><code>{(e.commande || '').slice(0, 90)}</code></div></div>
 }
 
 function maintenant(a) {
-  if (a.etat === 'attend') return a.notification || 'Il attend ta validation dans VS Code'
+  if (a.etat === 'attend') return a.notification || 'Attend ta validation dans VS Code'
   if (a.etat === 'travaille') return actionEnClair(a.derniere_action)
   if (a.etat === 'pilote') return 'Piloté depuis AgentGuard : écris-lui ci-dessous'
   return a.derniere_reponse || `Dernière activité ${depuis(age(a.ts))}`
@@ -50,15 +52,15 @@ export default function FenetreAgent({ a, code, cle, onFermer }) {
         <span className="point" style={{ background: couleur }} />
         <span className="nom" title={a.nom}>{a.nom}</span>
         <span className="etat">{libelle}</span>
-        <button className="icone" onMouseDown={(e) => e.stopPropagation()} onClick={onFermer} title="Masquer">×</button>
+        <button className="icone" onMouseDown={(e) => e.stopPropagation()} onClick={onFermer} title="Masquer"><Icone nom="fermer" taille={14} /></button>
       </div>
-      <div className="sous">📁 {a.projet || '?'} · {depuis(age(a.ts))}
-        {a.bloques > 0 && <span className="rouge"> · 🛡️ {a.bloques} installation(s) bloquée(s)</span>}
+      <div className="sous"><Icone nom="dossier" taille={12} /> {a.projet || '?'} <span>·</span> {depuis(age(a.ts))}
+        {a.bloques > 0 && <span className="rouge"> · {a.bloques} installation{a.bloques > 1 ? 's' : ''} bloquée{a.bloques > 1 ? 's' : ''}</span>}
       </div>
       <div className="maintenant">{maintenant(a)}</div>
       <div className="fil" ref={fil}>
         {a.evts.slice(-60).map((e, i) => <Ligne key={i} e={e} />)}
-        {enAttente.map((m) => <div key={m.id} className="l attente"><span className="h">⏳</span><div>{m.contenu}</div></div>)}
+        {enAttente.map((m) => <div key={m.id} className="l attente"><span className="h"><Icone nom="horloge" taille={12} /></span><div>{m.contenu}</div></div>)}
         {!a.evts.length && !enAttente.length && <div className="vide">L'activité s'affiche ici en direct.</div>}
       </div>
       {cle ? (
@@ -71,13 +73,15 @@ export default function FenetreAgent({ a, code, cle, onFermer }) {
               <input type="checkbox" checked={!!a.pilote} onChange={() => action(() => regler(code, cle, a.id, { pilote: !a.pilote }))} />
               Piloter
             </label>
-            <button onClick={() => action(() => regler(code, cle, a.id, { pause: !a.pause }))}>{a.pause ? '▶ Reprendre' : '⏸ Pause'}</button>
-            {a.etat === 'fermee' && <a className="bouton" href={`${VSCODE}?session=${encodeURIComponent(a.id)}`}>Rouvrir</a>}
-            <button className="principal" onClick={envoyerTexte} disabled={!texte.trim()}>Envoyer</button>
+            <button className="discret" onClick={() => action(() => regler(code, cle, a.id, { pause: !a.pause }))}>
+              <Icone nom={a.pause ? 'lecture' : 'pause'} taille={12} />{a.pause ? 'Reprendre' : 'Pause'}
+            </button>
+            {a.etat === 'fermee' && <a className="bouton discret" href={`${VSCODE}?session=${encodeURIComponent(a.id)}`}>Rouvrir</a>}
+            <button className="principal" onClick={envoyerTexte} disabled={!texte.trim()}><Icone nom="envoyer" taille={12} />Envoyer</button>
           </div>
           {envoi && <div className="info">{envoi}</div>}
         </div>
-      ) : <div className="pied info">Ajoute ta clé de pilotage (Réglages) pour écrire à cet agent.</div>}
+      ) : <div className="pied info">Ajoute ta clé de pilotage dans les réglages pour écrire à cet agent.</div>}
     </div>
   )
 }

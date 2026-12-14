@@ -77,6 +77,11 @@ def suivre_session(evt, maintenant):
     elif nom == "SessionEnd":
         champs.update(statut="fermée")
     sid = evt.get("session_id") or "inconnue"
+    if nom in ("SessionStart", "UserPromptSubmit", "Stop") and not os.environ.get("AGENTGUARD_HEADLESS"):
+        try:
+            assurer_compagnon()
+        except Exception as err:
+            erreur(f"compagnon : {err!r}")
     etat = sessions.mettre_a_jour(sid, champs, evt.get("transcript_path", ""), forcer)
     pause = etat["pause"]
     if nom == "Stop" and not pause:
@@ -88,6 +93,32 @@ def suivre_session(evt, maintenant):
     if pause and nom == "UserPromptSubmit":
         return {"decision": "block", "reason": PAUSE}
     return None
+
+
+def assurer_compagnon():
+    """Relance le compagnon s'il ne tourne pas ou si son code a changé (mise à jour sans rien faire)."""
+    import socket
+    import subprocess
+    script = os.path.join(RACINE, "compagnon.py")
+    if not os.path.exists(script):
+        return
+    try:
+        version = (DOSSIER / "compagnon.version").read_text(encoding="utf-8")
+    except OSError:
+        version = ""
+    a_jour = version == str(os.stat(script).st_mtime)
+    try:
+        socket.create_connection(("127.0.0.1", 47615), timeout=0.5).close()
+        tourne = True
+    except OSError:
+        tourne = False
+    if tourne and a_jour:
+        return
+    pythonw = os.path.join(os.path.dirname(sys.executable), "pythonw.exe")
+    exe = pythonw if os.path.exists(pythonw) else sys.executable
+    subprocess.Popen([exe, script, "--remplacer"], cwd=RACINE, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                     stderr=subprocess.DEVNULL, close_fds=True,
+                     creationflags=(0x00000008 | 0x00000200) if os.name == "nt" else 0)
 
 
 def message_du_site(sid, pilote):
