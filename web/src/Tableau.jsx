@@ -39,8 +39,8 @@ export default function Tableau({ agents, code, cle }) {
     const connues = Object.fromEntries(disposition.map((l) => [l.i, l]))
     const premiere = disposition.length === 0
     return ids.map((id, i) => connues[id] || {
-      i: id, w: 8, h: 15, minW: 4, minH: 8,
-      x: premiere ? (i % 3) * 8 : 0, y: premiere ? Math.floor(i / 3) * 15 : Infinity,
+      i: id, w: 8, h: 17, minW: 5, minH: 10,
+      x: premiere ? (i % 3) * 8 : 0, y: premiere ? Math.floor(i / 3) * 17 : Infinity,
     })
   }, [ids.join('|'), disposition, mobile]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -66,8 +66,8 @@ export default function Tableau({ agents, code, cle }) {
       }}>
         {largeur > 0 && (
           <GridLayout layout={layout} cols={COLS} rowHeight={LIGNE} width={largeur} margin={[MARGE, MARGE]}
-            compactType={mobile ? 'vertical' : null} preventCollision={!mobile} isDraggable={!mobile} isResizable={!mobile}
-            draggableHandle=".barre" draggableCancel="button,input,textarea,a,label"
+            compactType={mobile ? 'vertical' : null} preventCollision={false} isDraggable={!mobile} isResizable={!mobile}
+            resizeHandles={['s', 'e', 'w', 'n', 'se', 'sw', 'ne', 'nw']} draggableHandle=".poignee" draggableCancel="button,input,textarea,a,label"
             onLayoutChange={(l) => { if (!mobile) { setDisposition(l); garder(cleDispo, l) } }}>
             {ids.map((id) => (
               <div key={id}>
