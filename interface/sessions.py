@@ -102,6 +102,16 @@ def prendre(type_: str, session: str | None = None) -> tuple[int, str] | None:
     return (lignes[0]["id"], lignes[0]["contenu"]) if lignes else None
 
 
+def en_attente() -> list[str]:
+    """Sessions qui ont au moins un message du site en attente."""
+    cfg = config()
+    if not cfg.get("cle_pilotage"):
+        return []
+    lignes = _rpc(cfg["supabase_url"], cfg["supabase_cle"], "agentguard_attente",
+                  {"p_code": cfg["code"], "p_cle": cfg["cle_pilotage"]}) or []
+    return [l["session"] for l in lignes]
+
+
 def resultat(id_: int, donnees: dict):
     cfg = config()
     _rpc(cfg["supabase_url"], cfg["supabase_cle"], "agentguard_resultat",

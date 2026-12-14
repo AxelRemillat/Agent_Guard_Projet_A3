@@ -80,7 +80,8 @@ def suivre_session(evt, maintenant):
     etat = sessions.mettre_a_jour(sid, champs, evt.get("transcript_path", ""), forcer)
     pause = etat["pause"]
     if nom == "Stop" and not pause:
-        return message_du_site(sid, etat["pilote"])
+        # session lancée par le compagnon (claude -p) : on livre, mais on n'attend jamais
+        return message_du_site(sid, etat["pilote"] and not os.environ.get("AGENTGUARD_HEADLESS"))
     if pause and nom == "PreToolUse":
         return {"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
                                        "permissionDecisionReason": PAUSE}}

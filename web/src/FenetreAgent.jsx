@@ -41,7 +41,7 @@ export default function FenetreAgent({ a, code, cle, onFermer }) {
   const envoyerTexte = () => texte.trim() && action(async () => {
     await envoyer(code, cle, a.id, 'message', texte.trim())
     setTexte('')
-    setEnvoi(a.pilote ? 'Envoyé : il le reçoit dans quelques secondes.' : 'Envoyé : il le recevra à la fin de son tour en cours.')
+    setEnvoi(a.etat === 'travaille' ? 'Envoyé : il le recevra à la fin de son tour en cours.' : 'Envoyé : il le reçoit dans quelques secondes.')
   })
 
   return (

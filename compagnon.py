@@ -13,7 +13,9 @@ Il ne fait que LIRE : le blocage des paquets reste le travail du hook.
 """
 import json
 import os
+import shutil
 import socket
+import subprocess
 import sys
 import threading
 import time
@@ -136,6 +138,63 @@ class Session:
             self.evenements.append(e)
 
 
+# ---------- livraison des messages du site aux agents au repos ----------
+# Un agent qui travaille dans VS Code reçoit le message par le hook à la fin de son tour.
+# Un agent au repos n'a pas de tour en cours : le compagnon reprend sa session avec
+# « claude -p <message> --resume <id> » (même conversation, visible sur le site et dans VS Code).
+REPOS_SECONDES = 15
+en_cours: dict[str, subprocess.Popen] = {}
+
+
+def trouver_claude() -> str | None:
+    if os.environ.get("AGENTGUARD_CLAUDE"):
+        return os.environ["AGENTGUARD_CLAUDE"]
+    trouve = shutil.which("claude")
+    if trouve:
+        return trouve
+    for editeur in (".vscode", ".cursor", ".vscode-insiders"):  # binaire fourni par l'extension VS Code
+        candidats = list((Path.home() / editeur / "extensions").glob("anthropic.claude-code-*/**/claude.exe"))
+        if candidats:
+            return str(max(candidats, key=lambda c: c.stat().st_mtime))
+    return None
+
+
+def lancer_claude(exe: str, message: str, sid: str, cwd: str) -> subprocess.Popen:
+    sortie = open(DOSSIER / "livraisons.log", "a", encoding="utf-8")
+    sortie.write(f"\n--- {datetime.now():%Y-%m-%d %H:%M:%S} session {sid[:8]}\n")
+    sortie.flush()
+    return subprocess.Popen(
+        [exe, "-p", message, "--resume", sid, "--permission-mode", "auto"],
+        cwd=cwd if cwd and os.path.isdir(cwd) else None, stdin=subprocess.DEVNULL, stdout=sortie,
+        stderr=subprocess.STDOUT, env={**os.environ, "AGENTGUARD_HEADLESS": "1"},
+        creationflags=0x08000000 if os.name == "nt" else 0)  # CREATE_NO_WINDOW
+
+
+def livrer(suivies: dict):
+    for sid, p in list(en_cours.items()):
+        if p.poll() is not None:
+            del en_cours[sid]
+    for sid in sessions.en_attente():
+        s = next((x for x in suivies.values() if x.id == sid), None)
+        if sid in en_cours or not s:
+            continue
+        f = s.fiche
+        repos = time.time() - datetime.fromisoformat(f.get("ts", "2000-01-01T00:00:00+00:00")).timestamp()
+        if repos < REPOS_SECONDES or (f.get("statut") == "travaille" and repos < 600):
+            continue  # l'agent travaille : le hook livrera à la fin de son tour
+        exe = trouver_claude()
+        m = sessions.prendre("message", sid)
+        if not m:
+            continue
+        if not exe:
+            sessions.resultat(m[0], {"erreur": "commande claude introuvable sur ce PC"})
+            log("livraison impossible : commande claude introuvable")
+            continue
+        en_cours[sid] = lancer_claude(exe, m[1], sid, f.get("cwd", ""))
+        sessions.resultat(m[0], {"livre": True, "via": "compagnon"})
+        log(f"message livré à la session {sid[:8]} (agent au repos)")
+
+
 def verifications():
     """Le site demande de vérifier un paquet : on lance la chaîne AgentGuard ici et on renvoie le verdict."""
     for _ in range(3):
@@ -214,8 +273,9 @@ def boucle(une_fois: bool = False):
             dernier_signe = time.time()
         try:
             verifications()
+            livrer(suivies)
         except Exception as err:
-            log(f"vérifications : {err!r}")
+            log(f"vérifications / livraisons : {err!r}")
         if une_fois:
             return
         time.sleep(2)
