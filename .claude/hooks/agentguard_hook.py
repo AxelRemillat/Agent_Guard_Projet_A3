@@ -20,6 +20,7 @@ Si l'analyse plante (réseau coupé...), on ne bloque jamais l'agent par erreur.
 import json
 import os
 import sys
+import time
 from datetime import datetime, timezone
 
 RACINE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -30,6 +31,7 @@ from journal import DOSSIER, ecrire  # noqa: E402
 import sessions  # noqa: E402
 
 PAUSE = "AgentGuard : cette session est en pause (mise en pause depuis le tableau de bord AgentGuard)."
+ATTENTE_MAX = 55 * 60  # en mode piloté, le hook Stop attend un message du site au plus 55 min
 
 
 def analyser(commande, cwd):
@@ -74,13 +76,39 @@ def suivre_session(evt, maintenant):
         champs.update(statut="prête", derniere_reponse=sessions.derniere_reponse(evt.get("transcript_path", "")))
     elif nom == "SessionEnd":
         champs.update(statut="fermée")
-    pause = sessions.mettre_a_jour(evt.get("session_id") or "inconnue", champs, evt.get("transcript_path", ""), forcer)
+    sid = evt.get("session_id") or "inconnue"
+    etat = sessions.mettre_a_jour(sid, champs, evt.get("transcript_path", ""), forcer)
+    pause = etat["pause"]
+    if nom == "Stop" and not pause:
+        return message_du_site(sid, etat["pilote"])
     if pause and nom == "PreToolUse":
         return {"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
                                        "permissionDecisionReason": PAUSE}}
     if pause and nom == "UserPromptSubmit":
         return {"decision": "block", "reason": PAUSE}
     return None
+
+
+def message_du_site(sid, pilote):
+    """Fin de tour : un message envoyé depuis le site devient le prompt suivant de l'agent.
+    Mode piloté : on attend ce message (comme un relais), sinon on regarde une seule fois."""
+    debut = time.time()
+    while True:
+        try:
+            m = sessions.prendre("message", sid)
+        except Exception as err:
+            erreur(f"messages du site : {err!r}")
+            return None
+        if m:
+            sessions.resultat(m[0], {"livre": True})
+            return {"decision": "block", "reason": f"Nouveau message envoyé depuis AgentGuard :\n\n{m[1]}"}
+        if not pilote or time.time() - debut > ATTENTE_MAX:
+            return None
+        time.sleep(3)
+        if int(time.time() - debut) % 15 < 3:  # le site a pu couper le pilotage ou mettre en pause
+            etat = sessions.mettre_a_jour(sid, {"statut": "prête"}, forcer=True)
+            if etat["pause"] or not etat["pilote"]:
+                return None
 
 
 def main():

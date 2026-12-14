@@ -3,17 +3,19 @@ Sessions Claude Code du PC  —  une fiche par session (= un agent)
 =================================================================
 - Le hook met à jour la fiche à chaque événement (prompt, action, fin de tour...).
 - Local : ~/.agentguard/sessions.json.  En ligne : table agentguard.sessions,
-  via agentguard_session_maj (qui renvoie aussi l'état « pause »).
-- Le site lit les fiches et peut mettre une session en pause : le hook bloque
-  alors les actions et les messages de cette session.
+  via agentguard_session_etat (qui renvoie aussi « pause » et « pilote »).
+- Le site lit les fiches, met une session en pause ou la pilote (messages
+  envoyés depuis le site). Les ordres exigent la clé de pilotage du PC.
 """
+import hashlib
 import json
 import os
+import secrets
 import time
 import urllib.request
 from pathlib import Path
 
-from journal import DOSSIER, config
+from journal import CONFIG, DOSSIER, config
 
 FICHIER = DOSSIER / "sessions.json"
 SYNCHRO_SECONDES = 8  # pour les petites actions (Read, Grep...), synchro en ligne au plus toutes les 8 s
@@ -63,11 +65,47 @@ def _rpc(url: str, cle: str, fonction: str, corps: dict, timeout: float = 2.5):
 
 def lire_en_ligne(url: str, cle: str, code: str) -> dict:
     lignes = _rpc(url, cle, "agentguard_sessions", {"p_code": code}, timeout=6) or []
-    return {l["session"]: {**l["donnees"], "pause": l["pause"], "maj": l["maj_le"]} for l in lignes}
+    return {l["session"]: {**l["donnees"], "pause": l["pause"], "pilote": l.get("pilote"), "maj": l["maj_le"]}
+            for l in lignes}
 
 
-def pause_en_ligne(url: str, cle: str, code: str, session: str, pause: bool):
-    _rpc(url, cle, "agentguard_pause", {"p_code": code, "p_session": session, "p_pause": pause}, timeout=6)
+def pause_en_ligne(url: str, cle: str, code: str, session: str, pause: bool, cle_pilotage: str = ""):
+    _rpc(url, cle, "agentguard_reglage", {"p_code": code, "p_cle": cle_pilotage, "p_session": session,
+                                          "p_pause": pause, "p_pilote": None}, timeout=6)
+
+
+# ---------- clé de pilotage et commandes envoyées depuis le site ----------
+def cle_pilotage() -> str | None:
+    """Crée la clé du PC si besoin et l'enregistre en ligne (empreinte seulement). Renvoie la clé."""
+    cfg = config()
+    if not (cfg.get("supabase_url") and cfg.get("code")):
+        return None
+    if not cfg.get("cle_pilotage"):
+        cfg["cle_pilotage"] = secrets.token_urlsafe(24)
+        CONFIG.write_text(json.dumps(cfg, indent=2), encoding="utf-8")
+    if not cfg.get("cle_enregistree"):
+        empreinte = hashlib.sha256(cfg["cle_pilotage"].encode()).hexdigest()
+        if _rpc(cfg["supabase_url"], cfg["supabase_cle"], "agentguard_enregistrer_cle",
+                {"p_code": cfg["code"], "p_hash": empreinte}, timeout=6):
+            cfg["cle_enregistree"] = True
+            CONFIG.write_text(json.dumps(cfg, indent=2), encoding="utf-8")
+    return cfg["cle_pilotage"]
+
+
+def prendre(type_: str, session: str | None = None) -> tuple[int, str] | None:
+    """Prochaine commande en attente (« message » pour une session, ou « verifier »)."""
+    cfg = config()
+    if not cfg.get("cle_pilotage"):
+        return None
+    lignes = _rpc(cfg["supabase_url"], cfg["supabase_cle"], "agentguard_prendre",
+                  {"p_code": cfg["code"], "p_cle": cfg["cle_pilotage"], "p_session": session, "p_type": type_})
+    return (lignes[0]["id"], lignes[0]["contenu"]) if lignes else None
+
+
+def resultat(id_: int, donnees: dict):
+    cfg = config()
+    _rpc(cfg["supabase_url"], cfg["supabase_cle"], "agentguard_resultat",
+         {"p_code": cfg["code"], "p_cle": cfg["cle_pilotage"], "p_id": id_, "p_resultat": donnees}, timeout=6)
 
 
 # ---------- titre de la session (lu dans la transcription) ----------
@@ -128,8 +166,8 @@ def derniere_reponse(transcription: str) -> str | None:
 
 
 # ---------- mise à jour par le hook ----------
-def mettre_a_jour(session: str, champs: dict, transcription: str = "", forcer: bool = False) -> bool:
-    """Met à jour la fiche (local + en ligne). Renvoie True si la session est en pause."""
+def mettre_a_jour(session: str, champs: dict, transcription: str = "", forcer: bool = False) -> dict:
+    """Met à jour la fiche (local + en ligne). Renvoie {"pause": bool, "pilote": bool}."""
     tout = lire_local()
     fiche = tout.setdefault(session, {})
     maintenant = time.time()
@@ -140,12 +178,12 @@ def mettre_a_jour(session: str, champs: dict, transcription: str = "", forcer: b
     fiche.update(champs)
     cfg = config()
     if cfg.get("supabase_url") and cfg.get("code") and (forcer or maintenant - fiche.get("synchro", 0) > SYNCHRO_SECONDES):
-        envoi = {k: v for k, v in fiche.items() if k not in ("pause", "synchro", "titre_lu")}
+        envoi = {k: v for k, v in fiche.items() if k not in ("pause", "pilote", "synchro", "titre_lu")}
         try:
-            fiche["pause"] = bool(_rpc(cfg["supabase_url"], cfg["supabase_cle"], "agentguard_session_maj",
-                                       {"p_code": cfg["code"], "p_session": session, "p_donnees": envoi}))
-            fiche["synchro"] = maintenant
+            etat = _rpc(cfg["supabase_url"], cfg["supabase_cle"], "agentguard_session_etat",
+                        {"p_code": cfg["code"], "p_session": session, "p_donnees": envoi}) or {}
+            fiche.update(pause=bool(etat.get("pause")), pilote=bool(etat.get("pilote")), synchro=maintenant)
         except Exception:
             pass  # hors ligne : on garde l'état local
     ecrire_local(tout)
-    return bool(fiche.get("pause"))
+    return {"pause": bool(fiche.get("pause")), "pilote": bool(fiche.get("pilote"))}

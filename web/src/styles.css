@@ -1,0 +1,87 @@
+:root {
+  --fond: #F4F2EC; --carte: #FFFFFF; --texte: #1F1E1D; --gris: #6B6A65; --bord: #E4E1D6;
+  --doux: #F7F6F1; --accent: #C96442; --accent-fonce: #B5583A;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--fond); color: var(--texte); font: 15px/1.45 Inter, system-ui, sans-serif; }
+code { font: .85em ui-monospace, Consolas, monospace; background: var(--doux); padding: 1px 5px; border-radius: 5px; }
+.gris { color: var(--gris); font-size: .88em; }
+.rouge { color: #B42318; font-weight: 600; }
+.page { padding: 18px 22px 40px; max-width: 1700px; margin: 0 auto; }
+
+/* en-tête */
+header { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+.logo { display: flex; gap: 12px; align-items: center; }
+.logo .carre { width: 40px; height: 40px; border-radius: 11px; background: var(--accent); display: grid; place-items: center; }
+.marque { font: 600 1.55rem/1 'Source Serif 4', Georgia, serif; }
+.outils { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+button, .bouton { font: 500 .88rem Inter, sans-serif; padding: 7px 14px; border-radius: 99px; border: 1px solid var(--bord);
+  background: var(--carte); color: var(--texte); cursor: pointer; text-decoration: none; display: inline-block; }
+button:hover, .bouton:hover { border-color: var(--accent); color: var(--accent); }
+.principal { background: var(--accent); border-color: var(--accent); color: #fff !important; font-weight: 600; }
+.principal:hover { background: var(--accent-fonce); }
+button:disabled { opacity: .45; cursor: default; }
+.icone { border: none; background: none; font-size: 1.2rem; padding: 0 6px; color: var(--gris); }
+.interrupteur { display: inline-flex; gap: 6px; align-items: center; font-size: .86rem; cursor: pointer; user-select: none; }
+.interrupteur input { accent-color: var(--accent); width: 16px; height: 16px; }
+
+.resume { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; margin: 18px 2px 4px; }
+.resume .titre { font: 600 1.45rem 'Source Serif 4', Georgia, serif; }
+.pastille { font-size: .86rem; font-weight: 600; }
+.erreur { background: #FDECEA; color: #B42318; padding: 10px 14px; border-radius: 10px; margin: 10px 0; }
+.vide { color: var(--gris); font-size: .9rem; padding: 10px 4px; }
+.vide.grand { background: var(--carte); border: 1px dashed var(--bord); border-radius: 14px; padding: 22px; margin-top: 14px; }
+.cachees { margin: 12px 2px 0; font-size: .86rem; color: var(--gris); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.cachees button { padding: 4px 10px; font-size: .8rem; }
+
+/* fenêtres */
+.grille { margin: 0 -14px; }
+.fenetre { height: 100%; display: flex; flex-direction: column; background: var(--carte); border: 1px solid var(--bord);
+  border-radius: 14px; box-shadow: 0 1px 3px rgba(31,30,29,.06); overflow: hidden; }
+.barre { display: flex; align-items: center; gap: 8px; padding: 9px 12px; background: var(--doux);
+  border-bottom: 1px solid var(--bord); cursor: grab; user-select: none; }
+.barre:active { cursor: grabbing; }
+.barre .nom { font-weight: 600; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.barre .etat { font-size: .8rem; color: var(--gris); white-space: nowrap; }
+.point { width: 9px; height: 9px; border-radius: 99px; flex: none; }
+.sous { padding: 7px 14px 0; font-size: .82rem; color: var(--gris); }
+.maintenant { margin: 8px 14px 4px; padding: 8px 10px; background: var(--doux); border-radius: 9px; font-size: .9rem;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.fil { flex: 1; overflow-y: auto; padding: 6px 12px 10px; min-height: 0; }
+.l { display: flex; gap: 10px; padding: 6px 6px; font-size: .86rem; border-bottom: 1px solid #F1EFE8; }
+.l .h { color: #9A988F; font-size: .76rem; min-width: 34px; padding-top: 2px; }
+.l.moi { background: var(--doux); border-radius: 8px; }
+.l.ia { background: #FBF1EC; border-radius: 8px; }
+.l.attente { background: #F3EEFF; border-radius: 8px; color: #5B21B6; }
+.pied { border-top: 1px solid var(--bord); padding: 9px 12px; }
+.pied textarea { width: 100%; resize: none; border: 1px solid var(--bord); border-radius: 10px; padding: 8px 10px;
+  font: .9rem Inter, sans-serif; outline: none; background: var(--doux); }
+.pied textarea:focus { border-color: var(--accent); background: #fff; }
+.actions { display: flex; gap: 8px; align-items: center; justify-content: flex-end; margin-top: 7px; flex-wrap: wrap; }
+.actions .interrupteur { margin-right: auto; }
+.info { font-size: .8rem; color: var(--gris); margin-top: 5px; }
+
+.verdict { border: 1px solid; border-radius: 11px; padding: 9px 11px; margin: 6px 0 8px; }
+.verdict .haut { display: flex; justify-content: space-between; gap: 8px; font-size: .92rem; }
+.verdict .texte { font-size: .86rem; margin-top: 4px; }
+.verdict details { margin-top: 6px; font-size: .8rem; }
+.verdict summary { cursor: pointer; color: var(--gris); }
+.verifier { display: flex; gap: 8px; padding: 10px 12px 2px; }
+.verifier input { flex: 1; border: 1px solid var(--bord); border-radius: 99px; padding: 7px 14px; font: .9rem Inter, sans-serif; outline: none; }
+.verifier input:focus { border-color: var(--accent); }
+
+/* accueil et réglages */
+.accueil { max-width: 720px; margin: 60px auto; background: var(--carte); border: 1px solid var(--bord); border-radius: 16px; padding: 28px 32px; }
+.accueil h1, .modale h2 { font-family: 'Source Serif 4', Georgia, serif; margin-top: 0; }
+.accueil li { margin: 8px 0; }
+.voile { position: fixed; inset: 0; background: rgba(31,30,29,.35); display: grid; place-items: center; z-index: 50; }
+.modale { background: var(--carte); border-radius: 16px; padding: 24px; width: min(480px, 92vw); }
+.modale label { display: block; font-weight: 500; margin: 12px 0; font-size: .9rem; }
+.modale input { display: block; width: 100%; margin-top: 6px; border: 1px solid var(--bord); border-radius: 10px; padding: 9px 12px; font: .92rem Inter, sans-serif; }
+
+/* poignée d'agrandissement plus visible */
+.react-grid-item > .react-resizable-handle::after { border-color: var(--accent) !important; width: 8px !important; height: 8px !important; }
+.react-grid-item.react-grid-placeholder { background: var(--accent) !important; border-radius: 14px; opacity: .15 !important; }
+
+@media (max-width: 600px) { .page { padding: 12px 16px 30px; } .resume .titre { font-size: 1.2rem; } }

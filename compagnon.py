@@ -135,6 +135,20 @@ class Session:
             self.evenements.append(e)
 
 
+def verifications():
+    """Le site demande de vérifier un paquet : on lance la chaîne AgentGuard ici et on renvoie le verdict."""
+    for _ in range(3):
+        m = sessions.prendre("verifier")
+        if not m:
+            return
+        try:
+            from pipeline import analyser_commande, resume_journal
+            a = analyser_commande(m[1])
+            sessions.resultat(m[0], resume_journal(a) if a["is_install"] else {"pas_installation": True})
+        except Exception as err:
+            sessions.resultat(m[0], {"erreur": str(err)[:300]})
+
+
 def verrou():
     s = socket.socket()
     try:
@@ -148,6 +162,10 @@ def boucle(une_fois: bool = False):
     suivies: dict[Path, Session] = {}
     premier, dernier_signe = True, 0.0
     log(f"démarrage, dossier surveillé : {PROJETS}")
+    try:
+        sessions.cle_pilotage()
+    except Exception as err:
+        log(f"clé de pilotage : {err!r}")
     while True:
         limite = time.time() - JOURS_HISTOIRE * 86400
         for chemin in PROJETS.glob("*/*.jsonl"):
@@ -172,6 +190,10 @@ def boucle(une_fois: bool = False):
         if time.time() - dernier_signe > 30:  # signe de vie pour le site
             sessions.mettre_a_jour("_pc", {"ts": heure(None)[0], "compagnon": True}, forcer=True)
             dernier_signe = time.time()
+        try:
+            verifications()
+        except Exception as err:
+            log(f"vérifications : {err!r}")
         if une_fois:
             return
         time.sleep(2)

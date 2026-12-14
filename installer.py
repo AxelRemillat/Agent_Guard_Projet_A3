@@ -53,6 +53,26 @@ def installer_compagnon():
     print(f"  Compagnon : lancé, et relancé à chaque démarrage ({DEMARRAGE.name})")
 
 
+SITE = "https://agentguard-projet.vercel.app"
+
+
+def lien_site(cfg: dict):
+    """Ouvre le tableau de bord déjà relié à ce PC (code + clé dans le # de l'adresse, jamais envoyés au serveur)."""
+    if not cfg.get("supabase_url"):
+        return
+    try:
+        from sessions import cle_pilotage
+        cle = cle_pilotage()
+    except Exception as err:
+        print(f"  Clé de pilotage : non enregistrée ({err})")
+        return
+    lien = f"{SITE}/#code={cfg['code']}&cle={cle}"
+    (DOSSIER / "lien_tableau_de_bord.url").write_text(f"[InternetShortcut]\nURL={lien}\n", encoding="utf-8")
+    print(f"  Tableau de bord : raccourci créé dans {DOSSIER / 'lien_tableau_de_bord.url'}")
+    import webbrowser
+    webbrowser.open(lien)
+
+
 def lire_settings() -> dict:
     if SETTINGS.exists():
         shutil.copy2(SETTINGS, SETTINGS.with_name(f"settings.avant-agentguard-{datetime.now():%Y%m%d-%H%M%S}.json"))
@@ -80,7 +100,7 @@ def installer(url: str | None, cle: str | None):
     settings = retirer(lire_settings())
     commande = f'"{Path(sys.executable).as_posix()}" "{HOOK.as_posix()}"'
     for nom in EVENEMENTS:
-        groupe = {"hooks": [{"type": "command", "command": commande, "timeout": 20 if nom == "PreToolUse" else 10}]}
+        groupe = {"hooks": [{"type": "command", "command": commande, "timeout": {"PreToolUse": 20, "Stop": 3600}.get(nom, 10)}]}
         if nom == "PreToolUse":
             groupe["matcher"] = "*"
         settings["hooks"].setdefault(nom, []).append(groupe)
@@ -98,6 +118,7 @@ def installer(url: str | None, cle: str | None):
     print(f"  Hook     : {commande}")
     print(f"  Journal  : {DOSSIER / 'journal.jsonl'}")
     print(f"  Code de cet appareil : {cfg['code']}")
+    lien_site(cfg)
     installer_compagnon()
     print("  Liaison avec le site : " + ("activée" if cfg.get("supabase_url") else "non configurée (mode local)"))
     print("\nRedémarrez vos sessions Claude Code (ou tapez /hooks) pour que le hook soit pris en compte.")
