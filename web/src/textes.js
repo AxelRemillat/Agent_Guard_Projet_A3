@@ -59,7 +59,11 @@ export function explication(p) {
     return "Cette version n'existe pas ou a été retirée du registre, souvent parce qu'elle était dangereuse."
   }
   if (p.decision === 'deny') return `Cette version a ${p.nb_alertes || 0} faille(s) de sécurité graves. Utilise une version plus récente.`
-  if (p.decision === 'ask') return 'Paquet récent, peu connu ou avec des failles moyennes : vérifie avant d\'accepter dans VS Code.'
+  if (p.decision === 'ask') {
+    const tout = (r + ' ' + (p.regle || '')).toLowerCase()
+    if (tout.includes('faille')) return "Cette version a une faille de sécurité connue. AgentGuard met l'agent en pause : c'est à toi de valider avant l'installation."
+    return "Paquet récent, peu connu ou avec des failles moyennes. AgentGuard met l'agent en pause : c'est à toi de valider avant l'installation."
+  }
   return 'Paquet connu et sans problème de sécurité connu.'
 }
 

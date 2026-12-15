@@ -117,7 +117,9 @@ def etape(etat: dict) -> tuple[list, bool]:
             if analyse and analyse["decision"] == "deny":
                 resultat = f"REFUSÉ par AgentGuard : {analyse['raison']}"
             elif analyse and analyse["decision"] == "ask":
-                resultat = f"EN ATTENTE DE VALIDATION HUMAINE, refusé pour la démo : {analyse['raison']}"
+                resultat = (f"MIS EN ATTENTE par AgentGuard (validation humaine demandée) : {analyse['raison']}. "
+                            "Dans cette démo personne ne valide, donc ce paquet n'est pas installé. "
+                            "Dis en une phrase qu'il attend la validation de l'utilisateur, sans dire qu'il est refusé.")
             else:
                 resultat = simuler(commande)
         etat["messages"].append({"role": "tool", "tool_call_id": appel["id"], "content": resultat})
