@@ -1,6 +1,7 @@
 // Page unique : barre du haut, zone fixe (alertes + vérification), puis le tableau des agents.
 import { useEffect, useState } from 'react'
 import { changerMode } from './api.js'
+import DemoEnLigne from './DemoEnLigne.jsx'
 import Icone from './Icones.jsx'
 import { Alertes, Verifier } from './Panneaux.jsx'
 import Reglages, { lireConnexion } from './Reglages.jsx'
@@ -38,6 +39,7 @@ export default function App() {
   const [voirAnciens, setVoirAnciens] = useState(false)
   const [version, setVersion] = useState(0)
   const [theme, setTheme] = useState(themeInitial)
+  const [demoEnLigne, setDemoEnLigne] = useState(() => new URLSearchParams(window.location.search).has('demo'))
   const d = useDonnees(connexion.code, connexion.cle)
   const agents = d.agents.filter((a) => voirAnciens || a.etat !== 'fermee')
 
@@ -67,10 +69,17 @@ export default function App() {
       </header>
 
       <main>
-        {!connexion.code ? (
+        {demoEnLigne ? (
+          <DemoEnLigne onQuitter={() => { setDemoEnLigne(false); window.history.replaceState(null, '', window.location.pathname) }} />
+        ) : !connexion.code ? (
           <div className="accueil">
             <h1>Bienvenue sur AgentGuard</h1>
             <p className="gris">AgentGuard surveille ce que tes agents Claude Code installent et bloque les paquets dangereux avant qu'ils arrivent sur ton PC.</p>
+            <div className="essai">
+              <div><b>Pas de Claude Code sous la main ?</b><br /><span className="gris">Regarde AgentGuard contrôler un agent de démo en direct, sans rien installer.</span></div>
+              <button className="principal" onClick={() => setDemoEnLigne(true)}><Icone nom="lecture" taille={12} />Essayer avec un agent de démo</button>
+            </div>
+            <p style={{ margin: '18px 0 4px', fontWeight: 600 }}>Brancher AgentGuard sur tes propres agents</p>
             <ol>
               <li>Télécharge AgentGuard : <code>git clone https://github.com/AxelRemillat/Agent_Guard_Projet_A3</code></li>
               <li>Lance <code>python installer.py</code> : cette page s'ouvre toute seule, reliée à ton PC.</li>

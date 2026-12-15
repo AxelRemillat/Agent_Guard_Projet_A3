@@ -8,7 +8,7 @@ import { ETATS, actionEnClair, age, depuis } from './textes.js'
 const VSCODE = 'vscode://anthropic.claude-code/open'
 const INSTALL = { allow: ['valide', 'autorisé', 'var(--vert)'], ask: ['attention', 'à valider', 'var(--orange)'], deny: ['interdit', 'bloqué', 'var(--rouge)'] }
 
-function Ligne({ e }) {
+export function Ligne({ e }) {
   const h = <span className="h">{(e.heure || '').slice(0, 5)}</span>
   if (e.type === 'message') return <div className="l moi">{h}<Icone nom="utilisateur" taille={13} /><div>{e.texte}</div></div>
   if (e.type === 'reponse') return <div className="l ia">{h}<Icone nom="etoile" taille={13} /><div>{e.texte}</div></div>

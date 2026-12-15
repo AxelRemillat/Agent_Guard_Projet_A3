@@ -1,0 +1,12 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "installCommand": "cd web && npm install",
+  "buildCommand": "cd web && npm run build",
+  "outputDirectory": "web/dist",
+  "functions": {
+    "api/demo.py": {
+      "maxDuration": 60,
+      "excludeFiles": "{web/**,tests/**,supabase/**,scanner/benchmarks/**,scanner/tests/**,scanner/demo/**,**/__pycache__/**,**/*.zip}"
+    }
+  }
+}

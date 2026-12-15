@@ -1,12 +1,6 @@
-# Scoring (Donia)
+# Chaîne AgentGuard (scanner = bibliothèque standard ; scoring de Donia)
 pydantic>=2.0
 rapidfuzz>=3.0
-# Interface (Axel)
-streamlit>=1.37
 # Tests
 pytest>=7.0
-# Le scanner (Magaret) n'utilise que la bibliothèque standard.
-# Son API de gouvernance (optionnelle) : pip install fastapi uvicorn python-multipart
-
-# Agent web (OpenAI, clé API dans les Secrets Streamlit)
-openai>=1.40
+# L'interface Streamlit (ancienne version) a ses dépendances dans interface/requirements.txt
