@@ -37,7 +37,8 @@ def _hote(url):
 
 
 def _dans(hote, domaines):
-    return any(hote == d or hote.endswith("." + d) or d in hote for d in domaines)
+    # domaine exact ou sous-domaine uniquement ("t.co" ne doit pas reconnaître "githubusercontent.com")
+    return any(hote == d or hote.endswith("." + d) for d in domaines)
 
 
 def concerne(commande: str) -> bool:
