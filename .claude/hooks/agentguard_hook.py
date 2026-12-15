@@ -11,7 +11,8 @@ bloque une session mise en pause depuis le site.
 Avant chaque action d'un agent (commande Bash, création ou modification de fichier) :
   1. lit l'action envoyée par Claude Code (JSON sur l'entrée standard) ;
   2. identifie l'agent : sa session et le dossier du projet ;
-  3. pour une installation de paquets : Scanner -> Entonnoir -> Scoring -> Décision ;
+  3. pour une installation ou un téléchargement : garde.py (paquets Python/JS -> Scanner ->
+     Entonnoir -> Scoring ; autres langages -> registres + OSV.dev ; téléchargements -> règles) ;
   4. écrit l'action dans le journal (~/.agentguard) et l'envoie au site si le PC est relié ;
   5. répond à Claude Code : deny (bloqué), ask (confirmation) ou rien pour allow.
 
@@ -26,7 +27,7 @@ from datetime import datetime, timezone
 RACINE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(RACINE, "interface"))
 
-from detection import detecter_installations  # noqa: E402
+import garde  # noqa: E402
 from journal import DOSSIER, ecrire  # noqa: E402
 import sessions  # noqa: E402
 
@@ -36,9 +37,7 @@ ATTENTE_MAX = 55 * 60  # en mode piloté, le hook Stop attend un message du site
 
 def analyser(commande, cwd):
     try:
-        from pipeline import analyser_commande, resume_journal
-        a = analyser_commande(commande, cwd=cwd)
-        return resume_journal(a) if a["is_install"] else None
+        return garde.analyser(commande, cwd)
     except Exception as err:
         erreur(f"analyse indisponible : {err!r}")
         return None
@@ -173,13 +172,13 @@ def main():
 
     if outil == "Bash":
         commande = entree.get("command", "")
-        installs = detecter_installations(commande)
-        if not installs:
+        if not garde.concerne(commande):
             return  # commande ordinaire : suivie par le compagnon
-        ligne.update(type="installation", commande=commande[:500], installations=installs)
-        if installs:
+        ligne.update(type="installation", commande=commande[:500])
+        if True:
             analyse = analyser(commande, cwd)
             if analyse:
+                ligne["type"] = analyse["type"]
                 ligne["analyse"] = analyse
                 if analyse["decision"] != "allow":
                     reponse = {"hookSpecificOutput": {

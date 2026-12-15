@@ -18,6 +18,38 @@ function garder(cle, valeur) {
   try { localStorage.setItem(cle, JSON.stringify(valeur)) } catch { /* navigation privée */ }
 }
 
+// ---------- placement : échange de place et pas de chevauchement ----------
+const recouvre = (a, b) => a.i !== b.i && a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
+const surface = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y))
+
+// Les fenêtres posées en premier gardent leur place ; une fenêtre qui en recouvre une autre
+// descend juste en dessous (le moins loin possible), sans faire fuir les autres.
+function ranger(layout, prioritaires) {
+  const ordre = [...layout].sort((a, b) => (prioritaires.includes(b.i) - prioritaires.includes(a.i)) || a.y - b.y || a.x - b.x)
+  const poses = []
+  for (const item of ordre) {
+    const l = { ...item }
+    let gene = poses.find((p) => recouvre(l, p))
+    while (gene) { l.y = gene.y + gene.h; gene = poses.find((p) => recouvre(l, p)) }
+    poses.push(l)
+  }
+  return poses
+}
+
+// Lâchée sur une autre fenêtre, la fenêtre prend sa place et l'autre prend l'ancienne place de la première.
+function echanger(avant, apres, deplacee) {
+  const ancienne = avant.find((l) => l.i === deplacee.i)
+  const cible = avant.filter((l) => l.i !== deplacee.i)
+    .map((l) => [l, surface(l, deplacee)]).filter(([, s]) => s > 0).sort((a, b) => b[1] - a[1])[0]?.[0]
+  const nouveau = apres.map((l) => {
+    if (cible && l.i === deplacee.i) return { ...l, x: cible.x, y: cible.y }
+    if (cible && l.i === cible.i) return { ...l, x: ancienne.x, y: ancienne.y }
+    const a = avant.find((x) => x.i === l.i)
+    return a && l.i !== deplacee.i ? { ...l, x: a.x, y: a.y } : l
+  })
+  return ranger(nouveau, cible ? [deplacee.i, cible.i] : [deplacee.i])
+}
+
 export default function Tableau({ agents, code, cle }) {
   const cleDispo = `ag_espace_${code}`
   const cleMasques = `ag_masques_${code}`
@@ -38,12 +70,18 @@ export default function Tableau({ agents, code, cle }) {
     if (mobile) return ids.map((id, i) => ({ i: id, x: 0, y: i * 14, w: COLS, h: 14 }))
     const connues = Object.fromEntries(disposition.map((l) => [l.i, l]))
     const premiere = disposition.length === 0
+    let bas = Math.max(0, ...disposition.filter((l) => ids.includes(l.i)).map((l) => l.y + l.h))
     return ids.map((id, i) => connues[id] || {
       i: id, w: 8, h: 17, minW: 5, minH: 10,
-      x: premiere ? (i % 3) * 8 : 0, y: premiere ? Math.floor(i / 3) * 17 : Infinity,
+      x: premiere ? (i % 3) * 8 : 0, y: premiere ? Math.floor(i / 3) * 17 : (bas += 17) - 17,
     })
   }, [ids.join('|'), disposition, mobile]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  const enregistrer = (l) => {
+    const propre = l.map(({ i, x, y, w, h, minW, minH }) => ({ i, x, y, w, h, minW, minH }))
+    setDisposition(propre)
+    garder(cleDispo, propre)
+  }
   const changerMasques = (m) => { setMasques(m); garder(cleMasques, m) }
   const cachees = agents.filter((a) => masques.includes(a.id))
   const pas = largeur ? (largeur - MARGE * (COLS + 1)) / COLS + MARGE : 0
@@ -66,9 +104,10 @@ export default function Tableau({ agents, code, cle }) {
       }}>
         {largeur > 0 && (
           <GridLayout layout={layout} cols={COLS} rowHeight={LIGNE} width={largeur} margin={[MARGE, MARGE]}
-            compactType={mobile ? 'vertical' : null} preventCollision={false} isDraggable={!mobile} isResizable={!mobile}
+            compactType={mobile ? 'vertical' : null} allowOverlap={!mobile} isDraggable={!mobile} isResizable={!mobile}
             resizeHandles={['se', 'sw', 'ne', 'nw']} draggableHandle=".cadre" draggableCancel=".corps,button,input,textarea,a,label"
-            onLayoutChange={(l) => { if (!mobile) { setDisposition(l); garder(cleDispo, l) } }}>
+            onDragStop={(apres, _, deplacee) => enregistrer(echanger(layout, apres, deplacee))}
+            onResizeStop={(apres, _, agrandie) => enregistrer(ranger(apres, [agrandie.i]))}>
             {ids.map((id) => (
               <div key={id}>
                 <FenetreAgent a={agents.find((a) => a.id === id)} code={code} cle={cle} onFermer={() => changerMasques([...masques, id])} />

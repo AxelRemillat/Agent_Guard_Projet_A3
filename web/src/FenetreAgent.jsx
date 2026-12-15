@@ -6,7 +6,7 @@ import { useDictee } from './useDictee.js'
 import { ETATS, actionEnClair, age, depuis } from './textes.js'
 
 const VSCODE = 'vscode://anthropic.claude-code/open'
-const INSTALL = { allow: ['valide', 'autorisée', 'var(--vert)'], ask: ['attention', 'à valider', 'var(--orange)'], deny: ['interdit', 'bloquée', 'var(--rouge)'] }
+const INSTALL = { allow: ['valide', 'autorisé', 'var(--vert)'], ask: ['attention', 'à valider', 'var(--orange)'], deny: ['interdit', 'bloqué', 'var(--rouge)'] }
 
 function Ligne({ e }) {
   const h = <span className="h">{(e.heure || '').slice(0, 5)}</span>
@@ -17,7 +17,8 @@ function Ligne({ e }) {
   }
   if (e.analyse) {
     const [ico, mot, c] = INSTALL[e.analyse.decision]
-    return <div className="l">{h}<Icone nom={ico} taille={13} style={{ color: c }} /><div>Installation de <b>{e.analyse.paquets.map((p) => p.package).join(', ')}</b> <span style={{ color: c }}>{mot}</span></div></div>
+    const quoi = e.type === 'telechargement' ? 'Téléchargement depuis' : 'Installation de'
+    return <div className="l">{h}<Icone nom={ico} taille={13} style={{ color: c }} /><div>{quoi} <b>{e.analyse.paquets.map((p) => p.package).join(', ')}</b> <span style={{ color: c }}>{mot}</span></div></div>
   }
   return <div className="l">{h}<Icone nom="terminal" taille={13} /><div><code>{(e.commande || '').slice(0, 90)}</code></div></div>
 }

@@ -45,6 +45,7 @@ export function actionEnClair(texte) {
 }
 
 export function explication(p) {
+  if (p.explication) return p.explication
   const r = (p.raisons_filtre || []).join(' ').toLowerCase()
   if (r.includes('malware')) {
     return "C'est un logiciel malveillant connu. Installé, il pourrait voler tes mots de passe, tes clés d'API ou prendre le contrôle de ton PC."

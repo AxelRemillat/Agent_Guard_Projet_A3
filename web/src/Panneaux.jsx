@@ -31,11 +31,11 @@ export function CarteVerdict({ p, quand }) {
 export function Alertes({ alertes }) {
   return (
     <section className="panneau">
-      <div className="titre-panneau"><Icone nom="bouclier" />Ce qu'AgentGuard a arrêté
+      <div className="titre-panneau"><Icone nom="bouclier" />Ce qu'AgentGuard a arrêté ou signalé
         {alertes.length > 0 && <span className="compteur">{alertes.length}</span>}</div>
       <div className="defile">
         {alertes.length ? alertes.slice(0, 20).map((p, i) => <CarteVerdict key={i} p={p} quand={depuis(age(p.ts))} />)
-          : <div className="vide">Rien de dangereux pour l'instant. AgentGuard vérifie chaque paquet que tes agents essaient d'installer.</div>}
+          : <div className="vide">Rien de dangereux pour l'instant. AgentGuard vérifie chaque paquet et chaque téléchargement de tes agents.</div>}
       </div>
     </section>
   )
@@ -51,15 +51,16 @@ export function Verifier({ code, cle, commandes, pcEnLigne }) {
     e.preventDefault()
     let cmd = saisie.trim()
     if (!cmd) return
-    if (!/^(pip3?|npm|yarn|pnpm|uv|poetry|python3?)\s/.test(cmd)) cmd = `pip install ${cmd}`
+    if (/^https?:\/\//i.test(cmd)) cmd = `curl -LO ${cmd}`
+    else if (!/^(pip3?|npm|yarn|pnpm|uv|poetry|python3?|cargo|gem|go|composer|dotnet|nuget|winget|choco|apt|brew|scoop|curl|wget|iwr|invoke-webrequest|git|certutil|bitsadmin|sudo)\s/i.test(cmd)) cmd = `pip install ${cmd}`
     try { setErreur(null); setId(await envoyer(code, cle, null, 'verifier', cmd)) } catch (err) { setErreur(err.message) }
   }
 
   return (
     <section className="panneau">
-      <div className="titre-panneau"><Icone nom="recherche" />Vérifier un paquet</div>
+      <div className="titre-panneau"><Icone nom="recherche" />Vérifier un paquet ou un lien</div>
       <form className="verifier" onSubmit={lancer}>
-        <input value={saisie} onChange={(e) => setSaisie(e.target.value)} placeholder="requests, npm install axios…" />
+        <input value={saisie} onChange={(e) => setSaisie(e.target.value)} placeholder="requests, cargo install serde, une adresse https://…" />
         <button className="principal" disabled={!cle}>Vérifier</button>
       </form>
       <div className="defile">
@@ -70,7 +71,7 @@ export function Verifier({ code, cle, commandes, pcEnLigne }) {
         {c?.resultat?.paquets?.map((p, i) => <CarteVerdict key={i} p={p} />)}
         {c?.resultat?.pas_installation && <div className="vide">Ce n'est pas une installation de paquet.</div>}
         {c?.resultat?.erreur && <div className="vide">Erreur : {c.resultat.erreur}</div>}
-        {!id && cle && <div className="vide">Tape un nom de paquet : ton PC l'analyse avec la même chaîne que pour tes agents.</div>}
+        {!id && cle && <div className="vide">Un paquet (Python, JavaScript, Rust, Ruby, Go, PHP, .NET), un logiciel (winget, apt) ou un lien de téléchargement : ton PC l'analyse comme pour tes agents.</div>}
       </div>
     </section>
   )

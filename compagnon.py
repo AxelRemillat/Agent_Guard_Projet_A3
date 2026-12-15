@@ -24,7 +24,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "interface"))
 import sessions  # noqa: E402
-from detection import detecter_installations  # noqa: E402
+import garde  # noqa: E402
 from journal import DOSSIER, ecrire  # noqa: E402
 
 PROJETS = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude") / "projects"
@@ -124,7 +124,7 @@ class Session:
                 chemin = str(entree.get("file_path") or entree.get("notebook_path") or "").replace("\\", "/")
                 self.evenement(en_direct, {**base, "type": "fichier", "action": "création" if o["name"] == "Write"
                                            else "modification", "fichier": chemin.removeprefix(cwd).lstrip("/")})
-            elif o.get("name") == "Bash" and not detecter_installations(entree.get("command", "")):
+            elif o.get("name") == "Bash" and not garde.concerne(entree.get("command", "")):
                 self.evenement(en_direct, {**base, "type": "commande", "commande": entree.get("command", "")[:300]})
         fini = (d.get("message") or {}).get("stop_reason") == "end_turn"
         f["statut"] = "prête" if fini else "travaille"
@@ -202,9 +202,8 @@ def verifications():
         if not m:
             return
         try:
-            from pipeline import analyser_commande, resume_journal
-            a = analyser_commande(m[1])
-            sessions.resultat(m[0], resume_journal(a) if a["is_install"] else {"pas_installation": True})
+            r = garde.analyser(m[1])
+            sessions.resultat(m[0], r or {"pas_installation": True})
         except Exception as err:
             sessions.resultat(m[0], {"erreur": str(err)[:300]})
 
