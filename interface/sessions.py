@@ -40,10 +40,21 @@ def lire_local() -> dict:
 
 
 def ecrire_local(tout: dict):
+    """Écriture atomique ; sous Windows le fichier peut être lu au même moment par un autre
+    agent (« Accès refusé ») : on réessaie quelques fois, puis on abandonne sans bloquer."""
     DOSSIER.mkdir(parents=True, exist_ok=True)
     tmp = FICHIER.with_suffix(f".{os.getpid()}.tmp")
     tmp.write_text(json.dumps(tout, ensure_ascii=False, indent=1), encoding="utf-8")
-    os.replace(tmp, FICHIER)
+    for essai in range(8):
+        try:
+            os.replace(tmp, FICHIER)
+            return
+        except PermissionError:
+            time.sleep(0.05 * (essai + 1))
+    try:
+        tmp.unlink()
+    except OSError:
+        pass
 
 
 def pause_locale(session: str, pause: bool):
@@ -102,14 +113,13 @@ def prendre(type_: str, session: str | None = None) -> tuple[int, str] | None:
     return (lignes[0]["id"], lignes[0]["contenu"]) if lignes else None
 
 
-def en_attente() -> list[str]:
-    """Sessions qui ont au moins un message du site en attente."""
+def en_attente() -> list[dict]:
+    """Sessions qui ont un message du site en attente : [{session, pilote, attente_s}]."""
     cfg = config()
     if not cfg.get("cle_pilotage"):
         return []
-    lignes = _rpc(cfg["supabase_url"], cfg["supabase_cle"], "agentguard_attente",
-                  {"p_code": cfg["code"], "p_cle": cfg["cle_pilotage"]}) or []
-    return [l["session"] for l in lignes]
+    return _rpc(cfg["supabase_url"], cfg["supabase_cle"], "agentguard_attente",
+                {"p_code": cfg["code"], "p_cle": cfg["cle_pilotage"]}) or []
 
 
 def resultat(id_: int, donnees: dict):

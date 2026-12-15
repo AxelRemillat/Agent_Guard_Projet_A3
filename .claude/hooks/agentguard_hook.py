@@ -87,7 +87,8 @@ def suivre_session(evt, maintenant):
     pause = etat["pause"]
     if nom == "Stop" and not pause:
         # session lancée par le compagnon (claude -p) : on livre, mais on n'attend jamais
-        return message_du_site(sid, etat["pilote"] and not os.environ.get("AGENTGUARD_HEADLESS"))
+        return message_du_site(sid, etat["pilote"] and not os.environ.get("AGENTGUARD_HEADLESS"),
+                               evt.get("transcript_path", ""))
     if pause and nom == "PreToolUse":
         return {"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
                                        "permissionDecisionReason": PAUSE}}
@@ -122,10 +123,26 @@ def assurer_compagnon():
                      creationflags=(0x00000008 | 0x00000200) if os.name == "nt" else 0)
 
 
-def message_du_site(sid, pilote):
+def tu_as_ecrit(transcription, position):
+    """Vrai si un message a été tapé dans VS Code pendant l'attente (Claude Code note
+    « queue-operation enqueue » dans la transcription) : on rend la main tout de suite."""
+    try:
+        with open(transcription, "rb") as f:
+            f.seek(position)
+            return b'"operation":"enqueue"' in f.read().replace(b" ", b"")
+    except OSError:
+        return False
+
+
+def message_du_site(sid, pilote, transcription=""):
     """Fin de tour : un message envoyé depuis le site devient le prompt suivant de l'agent.
-    Mode piloté : on attend ce message (comme un relais), sinon on regarde une seule fois."""
+    Mode piloté : on attend ce message (comme un relais), sinon on regarde une seule fois.
+    L'attente s'arrête dès que tu tapes quelque chose dans VS Code : VS Code reste prioritaire."""
     debut = time.time()
+    try:
+        position = os.path.getsize(transcription)
+    except OSError:
+        position = None
     while True:
         try:
             m = sessions.prendre("message", sid)
@@ -137,7 +154,10 @@ def message_du_site(sid, pilote):
             return {"decision": "block", "reason": f"Nouveau message envoyé depuis AgentGuard :\n\n{m[1]}"}
         if not pilote or time.time() - debut > ATTENTE_MAX:
             return None
-        time.sleep(3)
+        for _ in range(3):  # 3 s entre deux questions au site, mais on surveille VS Code chaque seconde
+            time.sleep(1)
+            if position is not None and tu_as_ecrit(transcription, position):
+                return None
         if int(time.time() - debut) % 15 < 3:  # le site a pu couper le pilotage ou mettre en pause
             etat = sessions.mettre_a_jour(sid, {"statut": "prête"}, forcer=True)
             if etat["pause"] or not etat["pilote"]:

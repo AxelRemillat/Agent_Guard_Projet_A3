@@ -153,11 +153,15 @@ def trouver_claude() -> str | None:
     trouve = shutil.which("claude")
     if trouve:
         return trouve
-    for editeur in (".vscode", ".cursor", ".vscode-insiders"):  # binaire fourni par l'extension VS Code
-        candidats = list((Path.home() / editeur / "extensions").glob("anthropic.claude-code-*/**/claude.exe"))
-        if candidats:
-            return str(max(candidats, key=lambda c: c.stat().st_mtime))
-    return None
+    return (trouver_claude_vscode() or [None])[0]
+
+
+def trouver_claude_vscode() -> list[str]:
+    """Binaires claude.exe fournis par l'extension VS Code, du plus récent au plus ancien."""
+    candidats = []
+    for editeur in (".vscode", ".cursor", ".vscode-insiders"):
+        candidats += (Path.home() / editeur / "extensions").glob("anthropic.claude-code-*/**/claude.exe")
+    return [str(c) for c in sorted(candidats, key=lambda c: c.stat().st_mtime, reverse=True) if os.access(c, os.X_OK)]
 
 
 def lancer_claude(exe: str, message: str, sid: str, cwd: str) -> subprocess.Popen:
@@ -175,25 +179,34 @@ def livrer(suivies: dict):
     for sid, p in list(en_cours.items()):
         if p.poll() is not None:
             del en_cours[sid]
-    for sid in sessions.en_attente():
+    for att in sessions.en_attente():
+        sid = att["session"]
         s = next((x for x in suivies.values() if x.id == sid), None)
         if sid in en_cours or not s:
             continue
         f = s.fiche
         repos = time.time() - datetime.fromisoformat(f.get("ts", "2000-01-01T00:00:00+00:00")).timestamp()
         if repos < REPOS_SECONDES or (f.get("statut") == "travaille" and repos < 600):
-            continue  # l'agent travaille : le hook livrera à la fin de son tour
-        exe = trouver_claude()
+            continue  # l'agent travaille : le hook livrera à la fin de son tour, dans VS Code
+        if att.get("pilote") and att.get("attente_s", 0) < 45:
+            continue  # agent piloté : son hook le reçoit DANS VS Code en quelques secondes ; on ne le lui prend pas
+        exes = ([trouver_claude()] if shutil.which("claude") or os.environ.get("AGENTGUARD_CLAUDE") else []) + trouver_claude_vscode()
+        if not exes:
+            log("livraison impossible : commande claude introuvable (le message reste en attente)")
+            continue
         m = sessions.prendre("message", sid)
         if not m:
             continue
-        if not exe:
-            sessions.resultat(m[0], {"erreur": "commande claude introuvable sur ce PC"})
-            log("livraison impossible : commande claude introuvable")
-            continue
-        en_cours[sid] = lancer_claude(exe, m[1], sid, f.get("cwd", ""))
-        sessions.resultat(m[0], {"livre": True, "via": "compagnon"})
-        log(f"message livré à la session {sid[:8]} (agent au repos)")
+        for exe in exes:  # si un binaire est verrouillé (mise à jour de l'extension…), on essaie le suivant
+            try:
+                en_cours[sid] = lancer_claude(exe, m[1], sid, f.get("cwd", ""))
+                sessions.resultat(m[0], {"livre": True, "via": "compagnon"})
+                log(f"message livré à la session {sid[:8]} (agent au repos, en arrière-plan)")
+                break
+            except OSError as err:
+                log(f"lancement impossible avec {exe} : {err!r}")
+        else:
+            sessions.resultat(m[0], {"erreur": "impossible de lancer Claude Code sur ce PC"})
 
 
 def verifications():

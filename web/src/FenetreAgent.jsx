@@ -67,6 +67,9 @@ export default function FenetreAgent({ a, code, cle, onFermer }) {
       <div className="fil" ref={fil}>
         {a.evts.slice(-60).map((e, i) => <Ligne key={i} e={e} />)}
         {enAttente.map((m) => <div key={m.id} className="l attente"><span className="h"><Icone nom="horloge" taille={12} /></span><div>{m.contenu}</div></div>)}
+        {a.messages.filter((m) => m.resultat?.erreur && Date.now() - Date.parse(m.cree_le) < 3600e3).map((m) => (
+          <div key={m.id} className="l echec"><span className="h"><Icone nom="attention" taille={12} /></span><div>Non livré : {m.contenu.slice(0, 80)} — {m.resultat.erreur}</div></div>
+        ))}
         {!a.evts.length && !enAttente.length && <div className="vide">L'activité s'affiche ici en direct.</div>}
       </div>
       {cle ? (

@@ -178,3 +178,4 @@ button.micro.actif { color: #fff; background: var(--rouge); animation: pulse 1.4
   background: color-mix(in srgb, var(--orange) 10%, transparent); font-weight: 600; }
 .interrupteur.demo.actif input { accent-color: var(--orange); }
 @media (max-width: 900px) { .interrupteur.demo { font-size: 0; gap: 0; } .interrupteur.demo::after { content: 'Démo'; font-size: 12px; margin-left: 6px; } }
+.l.echec { color: var(--rouge); background: color-mix(in srgb, var(--rouge) 8%, transparent); }
