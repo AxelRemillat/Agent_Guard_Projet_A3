@@ -61,7 +61,7 @@ export default function DemoEnLigne({ onQuitter }) {
         <span><b>Démo en ligne</b> · un agent GPT travaille, AgentGuard contrôle chacune de ses installations. Rien n'est réellement installé.</span>
         <button className="discret" onClick={onQuitter}>Quitter la démo</button>
       </div>
-      <div className="zone-fixe">
+      <div className="zone-fixe zone-demo">
         <Alertes alertes={alertes(evts)} demo />
         <section className="panneau">
           <div className="titre-panneau"><Icone nom="etoile" />Mission de l'agent</div>
@@ -78,7 +78,6 @@ export default function DemoEnLigne({ onQuitter }) {
                 {statut === 'travaille' ? 'En cours…' : 'Lancer'}
               </button>
             </div>
-            {erreur && <div className="vide rouge">{erreur}</div>}
           </form>
         </section>
       </div>
@@ -93,7 +92,7 @@ export default function DemoEnLigne({ onQuitter }) {
             </div>
             <div className="corps">
               <div className="sous"><Icone nom="dossier" taille={12} /> projet-demo · géré par AgentGuard</div>
-              <div className="maintenant">{reponse?.texte || 'Choisis une mission et lance l\'agent.'}</div>
+              <div className={`maintenant ${erreur ? 'rouge' : ''}`}>{erreur || reponse?.texte || 'Choisis une mission, entre le code d\'accès et lance l\'agent.'}</div>
               <div className="fil" ref={fil}>
                 {evts.filter((x) => x.type !== 'fin').map((x, i) => <Ligne key={i} e={x} />)}
                 {statut === 'travaille' && <div className="vide">L'agent réfléchit…</div>}

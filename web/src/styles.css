@@ -190,3 +190,4 @@ button.micro.actif { color: #fff; background: var(--rouge); animation: pulse 1.4
 .essai { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 14px 16px; margin: 16px 0;
   border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); background: color-mix(in srgb, var(--accent) 7%, transparent); border-radius: 10px; }
 @media (max-width: 600px) { .essai { flex-direction: column; align-items: flex-start; } .bandeau-demo { flex-direction: column; align-items: flex-start; } }
+.zone-demo .panneau { height: 320px; } .zone-demo .mission { gap: 6px; } .zone-demo .choix { padding: 6px 10px; }
