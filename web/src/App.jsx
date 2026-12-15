@@ -1,5 +1,6 @@
 // Page unique : barre du haut, zone fixe (alertes + vérification), puis le tableau des agents.
 import { useEffect, useState } from 'react'
+import { changerMode } from './api.js'
 import Icone from './Icones.jsx'
 import { Alertes, Verifier } from './Panneaux.jsx'
 import Reglages, { lireConnexion } from './Reglages.jsx'
@@ -51,6 +52,13 @@ export default function App() {
         <div className="logo"><span className="carre"><Icone nom="bouclier" taille={14} /></span>AgentGuard</div>
         {connexion.code && <Resume d={d} />}
         <div className="outils">
+          {connexion.code && connexion.cle && (
+            <label className={`interrupteur demo ${d.demo ? 'actif' : ''}`}
+              title="Limite AgentGuard au périmètre présenté à l'oral : paquets Python (pip) et JavaScript (npm), entonnoir + scoring">
+              <input type="checkbox" checked={d.demo} onChange={() => changerMode(connexion.code, connexion.cle, !d.demo)} />
+              Mode démo{d.demo ? ' · Python + JavaScript' : ''}
+            </label>
+          )}
           <button className="icone" title={theme === 'sombre' ? 'Thème clair' : 'Thème sombre'}
             onClick={() => setTheme(theme === 'sombre' ? 'clair' : 'sombre')}><Icone nom={theme === 'sombre' ? 'soleil' : 'lune'} /></button>
           <button className="icone" title="Réglages" onClick={() => setReglages(true)}><Icone nom="reglages" /></button>
@@ -73,8 +81,8 @@ export default function App() {
           <>
             {d.erreur && <div className="erreur">Connexion impossible : {d.erreur}</div>}
             <div className="zone-fixe">
-              <Alertes alertes={d.alertes} />
-              <Verifier code={connexion.code} cle={connexion.cle} commandes={d.commandes} pcEnLigne={d.pcVu < 120} />
+              <Alertes alertes={d.alertes} demo={d.demo} />
+              <Verifier code={connexion.code} cle={connexion.cle} commandes={d.commandes} pcEnLigne={d.pcVu < 120} demo={d.demo} />
             </div>
             <div className="entete-agents">
               <h2>Espace de travail <span className="compteur">{agents.length} agent{agents.length > 1 ? 's' : ''}</span></h2>

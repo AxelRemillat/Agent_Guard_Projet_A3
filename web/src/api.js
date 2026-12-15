@@ -25,3 +25,5 @@ export const envoyer = (code, cle, session, type, contenu) =>
 export const annuler = (code, cle, id) => rpc('agentguard_annuler', { p_code: code, p_cle: cle, p_id: id })
 export const regler = (code, cle, session, { pause = null, pilote = null }) =>
   rpc('agentguard_reglage', { p_code: code, p_cle: cle, p_session: session, p_pause: pause, p_pilote: pilote })
+export const lirePC = (code) => rpc('agentguard_pc', { p_code: code })
+export const changerMode = (code, cle, demo) => rpc('agentguard_mode', { p_code: code, p_cle: cle, p_demo: demo })

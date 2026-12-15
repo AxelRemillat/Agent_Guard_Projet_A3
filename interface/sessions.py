@@ -177,7 +177,7 @@ def derniere_reponse(transcription: str) -> str | None:
 
 # ---------- mise à jour par le hook ----------
 def mettre_a_jour(session: str, champs: dict, transcription: str = "", forcer: bool = False) -> dict:
-    """Met à jour la fiche (local + en ligne). Renvoie {"pause": bool, "pilote": bool}."""
+    """Met à jour la fiche (local + en ligne). Renvoie {"pause", "pilote", "demo"} (demo : mode démo du PC)."""
     tout = lire_local()
     fiche = tout.setdefault(session, {})
     maintenant = time.time()
@@ -188,12 +188,13 @@ def mettre_a_jour(session: str, champs: dict, transcription: str = "", forcer: b
     fiche.update(champs)
     cfg = config()
     if cfg.get("supabase_url") and cfg.get("code") and (forcer or maintenant - fiche.get("synchro", 0) > SYNCHRO_SECONDES):
-        envoi = {k: v for k, v in fiche.items() if k not in ("pause", "pilote", "synchro", "titre_lu")}
+        envoi = {k: v for k, v in fiche.items() if k not in ("pause", "pilote", "demo", "synchro", "titre_lu")}
         try:
             etat = _rpc(cfg["supabase_url"], cfg["supabase_cle"], "agentguard_session_etat",
                         {"p_code": cfg["code"], "p_session": session, "p_donnees": envoi}) or {}
-            fiche.update(pause=bool(etat.get("pause")), pilote=bool(etat.get("pilote")), synchro=maintenant)
+            fiche.update(pause=bool(etat.get("pause")), pilote=bool(etat.get("pilote")), demo=bool(etat.get("demo")),
+                         synchro=maintenant)
         except Exception:
             pass  # hors ligne : on garde l'état local
     ecrire_local(tout)
-    return {"pause": bool(fiche.get("pause")), "pilote": bool(fiche.get("pilote"))}
+    return {"pause": bool(fiche.get("pause")), "pilote": bool(fiche.get("pilote")), "demo": bool(fiche.get("demo"))}

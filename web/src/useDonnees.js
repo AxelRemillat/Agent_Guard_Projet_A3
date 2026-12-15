@@ -1,10 +1,10 @@
 // Recharge les données du PC toutes les 3 secondes.
 import { useEffect, useState } from 'react'
-import { lireCommandes, lireEvenements, lireSessions } from './api.js'
+import { lireCommandes, lireEvenements, lirePC, lireSessions } from './api.js'
 import { age, alertes, etat } from './textes.js'
 
 export function useDonnees(code, cle) {
-  const [donnees, setDonnees] = useState({ agents: [], alertes: [], commandes: [], pcVu: 1e9, charge: false })
+  const [donnees, setDonnees] = useState({ agents: [], alertes: [], commandes: [], pcVu: 1e9, demo: false, charge: false })
   const [erreur, setErreur] = useState(null)
 
   useEffect(() => {
@@ -12,14 +12,17 @@ export function useDonnees(code, cle) {
     let actif = true
     async function charger() {
       try {
-        const [sessions, evts, commandes] = await Promise.all([
+        const [sessions, evts, commandes, pc] = await Promise.all([
           lireSessions(code), lireEvenements(code), cle ? lireCommandes(code, cle).catch(() => []) : [],
+          lirePC(code).catch(() => ({ demo: false })),
         ])
         if (!actif) return
-        const pc = sessions.find((s) => s.session === '_pc')
+        const pcSession = sessions.find((s) => s.session === '_pc')
         const agents = sessions.filter((s) => s.session !== '_pc').map((s) => {
           const f = { ...s.donnees, pause: s.pause, pilote: s.pilote, id: s.session }
-          const siens = evts.filter((e) => e.session === s.session)
+          // mode démo : on n'affiche que les analyses Python / JavaScript
+          const horsDemo = (e) => pc?.demo && e.analyse && !e.analyse.paquets.some((p) => ['PyPI', 'npm'].includes(p.ecosystem))
+          const siens = evts.filter((e) => e.session === s.session && !horsDemo(e))
           const installs = siens.filter((e) => e.analyse)
           return {
             ...f, etat: etat(f), evts: siens,
@@ -30,7 +33,10 @@ export function useDonnees(code, cle) {
           }
         })
         agents.sort((a, b) => (a.etat === 'fermee') - (b.etat === 'fermee') || age(a.ts) - age(b.ts))
-        setDonnees({ agents, alertes: alertes(evts), commandes, pcVu: age(pc?.donnees?.ts), charge: true })
+        const toutes = alertes(evts)
+        // mode démo : seulement Python et JavaScript, comme présenté à l'oral
+        const vues = pc?.demo ? toutes.filter((p) => ['PyPI', 'npm'].includes(p.ecosystem)) : toutes
+        setDonnees({ agents, alertes: vues, commandes, pcVu: age(pcSession?.donnees?.ts), demo: !!pc?.demo, charge: true })
         setErreur(null)
       } catch (e) {
         if (actif) setErreur(e.message)

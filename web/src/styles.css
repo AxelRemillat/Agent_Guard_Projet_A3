@@ -173,3 +173,8 @@ main { padding: 16px 20px 40px; max-width: 1800px; margin: 0 auto; }
 .entete-agents .aide { font-size: 12px; } @media (max-width: 700px) { .entete-agents .aide { display: none; } }
 button.micro.actif { color: #fff; background: var(--rouge); animation: pulse 1.4s ease-in-out infinite; }
 @keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--rouge) 45%, transparent); } 50% { box-shadow: 0 0 0 6px transparent; } }
+.interrupteur.demo { height: 28px; padding: 0 10px; border: 1px solid var(--bord-fort); border-radius: 6px; }
+.interrupteur.demo.actif { color: var(--orange); border-color: color-mix(in srgb, var(--orange) 50%, transparent);
+  background: color-mix(in srgb, var(--orange) 10%, transparent); font-weight: 600; }
+.interrupteur.demo.actif input { accent-color: var(--orange); }
+@media (max-width: 900px) { .interrupteur.demo { font-size: 0; gap: 0; } .interrupteur.demo::after { content: 'Démo'; font-size: 12px; margin-left: 6px; } }

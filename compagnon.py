@@ -31,6 +31,7 @@ PROJETS = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude") /
 JOURS_HISTOIRE = 7  # sessions plus anciennes : ignorées
 PORT_VERROU = 47615  # une seule instance par PC
 FICHIERS = ("Write", "Edit", "MultiEdit", "NotebookEdit")
+MODE = {"demo": False}  # mode démo du PC (interrupteur du site), relu toutes les 30 s
 
 
 def log(msg: str):
@@ -124,7 +125,7 @@ class Session:
                 chemin = str(entree.get("file_path") or entree.get("notebook_path") or "").replace("\\", "/")
                 self.evenement(en_direct, {**base, "type": "fichier", "action": "création" if o["name"] == "Write"
                                            else "modification", "fichier": chemin.removeprefix(cwd).lstrip("/")})
-            elif o.get("name") == "Bash" and not garde.concerne(entree.get("command", "")):
+            elif o.get("name") == "Bash" and not garde.concerne(entree.get("command", ""), MODE["demo"]):
                 self.evenement(en_direct, {**base, "type": "commande", "commande": entree.get("command", "")[:300]})
         fini = (d.get("message") or {}).get("stop_reason") == "end_turn"
         f["statut"] = "prête" if fini else "travaille"
@@ -202,7 +203,7 @@ def verifications():
         if not m:
             return
         try:
-            r = garde.analyser(m[1])
+            r = garde.analyser(m[1], demo=MODE["demo"])
             sessions.resultat(m[0], r or {"pas_installation": True})
         except Exception as err:
             sessions.resultat(m[0], {"erreur": str(err)[:300]})
@@ -268,8 +269,8 @@ def boucle(une_fois: bool = False):
         if premier:
             log(f"{len(suivies)} session(s) récentes trouvées")
         premier = False
-        if time.time() - dernier_signe > 30:  # signe de vie pour le site
-            sessions.mettre_a_jour("_pc", {"ts": heure(None)[0], "compagnon": True}, forcer=True)
+        if time.time() - dernier_signe > (10 if premier else 30):  # signe de vie pour le site
+            MODE["demo"] = sessions.mettre_a_jour("_pc", {"ts": heure(None)[0], "compagnon": True}, forcer=True)["demo"]
             dernier_signe = time.time()
         try:
             verifications()

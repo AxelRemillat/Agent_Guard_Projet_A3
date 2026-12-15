@@ -32,12 +32,13 @@ from journal import DOSSIER, ecrire  # noqa: E402
 import sessions  # noqa: E402
 
 PAUSE = "AgentGuard : cette session est en pause (mise en pause depuis le tableau de bord AgentGuard)."
+MODE = {"demo": False}  # mode démo du PC, lu en ligne à chaque événement (interrupteur du site)
 ATTENTE_MAX = 55 * 60  # en mode piloté, le hook Stop attend un message du site au plus 55 min
 
 
 def analyser(commande, cwd):
     try:
-        return garde.analyser(commande, cwd)
+        return garde.analyser(commande, cwd, demo=MODE["demo"])
     except Exception as err:
         erreur(f"analyse indisponible : {err!r}")
         return None
@@ -82,6 +83,7 @@ def suivre_session(evt, maintenant):
         except Exception as err:
             erreur(f"compagnon : {err!r}")
     etat = sessions.mettre_a_jour(sid, champs, evt.get("transcript_path", ""), forcer)
+    MODE["demo"] = etat.get("demo", False)
     pause = etat["pause"]
     if nom == "Stop" and not pause:
         # session lancée par le compagnon (claude -p) : on livre, mais on n'attend jamais
@@ -172,7 +174,7 @@ def main():
 
     if outil == "Bash":
         commande = entree.get("command", "")
-        if not garde.concerne(commande):
+        if not garde.concerne(commande, MODE["demo"]):
             return  # commande ordinaire : suivie par le compagnon
         ligne.update(type="installation", commande=commande[:500])
         if True:
