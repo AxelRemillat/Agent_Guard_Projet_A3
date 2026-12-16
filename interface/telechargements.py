@@ -50,7 +50,12 @@ def analyser(commande: str) -> list[dict]:
     if not concerne(commande):
         return []
     bas = commande.lower()
-    execute = re.search(r"\|\s*(sudo\s+)?(sh|bash|zsh|python3?|node|iex|invoke-expression|powershell|pwsh)\b", bas) \
+    # « | bash » ou « | python » exécute ce qui est téléchargé. Mais « | python -c "…" » ou « | node -e "…" »
+    # lance un petit script écrit par l'agent qui LIT le téléchargement comme des données (ex. du JSON) :
+    # pas d'exécution, sauf si ce script fait lui-même exec()/eval() du contenu reçu.
+    execute = re.search(r"\|\s*(sudo\s+)?(sh|bash|zsh|python3?|py|node|iex|invoke-expression|powershell|pwsh)\b"
+                        r"(?!\s+(-c|-e|--eval|-command)\b)", bas) \
+        or re.search(r"\|\s*(python3?|py|node)\s+(-c|-e|--eval)\b.*\b(exec|eval)\s*\(", bas) \
         or re.search(r"(iex|invoke-expression)\s*\(.*(downloadstring|iwr|invoke-webrequest|irm)", bas)
     lolbin = re.search(r"\b(certutil(\.exe)?\s+.*-urlcache|bitsadmin(\.exe)?\s+/transfer)", bas)
     insecure = re.search(r"(\s-k\b|--insecure|--no-check-certificate|-skipcertificatecheck)", bas)

@@ -58,6 +58,10 @@ export function explication(p) {
   if (r.includes('introuvable') || r.includes('retirée')) {
     return "Cette version n'existe pas ou a été retirée du registre, souvent parce qu'elle était dangereuse."
   }
+  if (p.ecosystem === 'Téléchargement' || !p.nb_alertes) {
+    const raisons = (p.raisons_filtre || []).join(' ; ')
+    if (raisons) return `${p.decision === 'deny' ? 'Bloqué' : 'À vérifier'} : ${raisons}.`
+  }
   if (p.decision === 'deny') return `Cette version a ${p.nb_alertes || 0} faille(s) de sécurité graves. Utilise une version plus récente.`
   if (p.decision === 'ask') {
     const tout = (r + ' ' + (p.regle || '')).toLowerCase()
