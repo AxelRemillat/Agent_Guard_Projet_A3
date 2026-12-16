@@ -62,7 +62,7 @@ def suivre_session(evt, maintenant):
     nom = evt.get("hook_event_name", "PreToolUse")
     cwd = (evt.get("cwd") or os.getcwd()).replace("\\", "/")
     champs = {"projet": os.path.basename(os.path.normpath(cwd)), "cwd": cwd, "ts": maintenant.isoformat(timespec="seconds")}
-    forcer = nom != "PreToolUse" or evt.get("tool_name") in ("Bash", "Write", "Edit", "MultiEdit")
+    forcer = nom != "PreToolUse" or evt.get("tool_name") in ("Bash", "PowerShell", "Write", "Edit", "MultiEdit")
     if nom == "SessionStart":
         champs.update(statut="prête", debut=champs["ts"])
     elif nom == "UserPromptSubmit":
@@ -192,7 +192,7 @@ def main():
     }
     reponse = None
 
-    if outil == "Bash":
+    if outil in ("Bash", "PowerShell"):  # sous Windows, Claude Code peut utiliser l'outil PowerShell
         commande = entree.get("command", "")
         if not garde.concerne(commande, MODE["demo"]):
             return  # commande ordinaire : suivie par le compagnon

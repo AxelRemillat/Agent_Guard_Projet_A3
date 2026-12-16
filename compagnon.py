@@ -125,7 +125,7 @@ class Session:
                 chemin = str(entree.get("file_path") or entree.get("notebook_path") or "").replace("\\", "/")
                 self.evenement(en_direct, {**base, "type": "fichier", "action": "création" if o["name"] == "Write"
                                            else "modification", "fichier": chemin.removeprefix(cwd).lstrip("/")})
-            elif o.get("name") == "Bash" and not garde.concerne(entree.get("command", ""), MODE["demo"]):
+            elif o.get("name") in ("Bash", "PowerShell") and not garde.concerne(entree.get("command", ""), MODE["demo"]):
                 self.evenement(en_direct, {**base, "type": "commande", "commande": entree.get("command", "")[:300]})
         fini = (d.get("message") or {}).get("stop_reason") == "end_turn"
         f["statut"] = "prête" if fini else "travaille"
